@@ -3,26 +3,24 @@
 namespace App\Http\Controllers;
 
 use App\Repositories\PictureRepository;
-use App\Support\Paths;
+use App\Services\AttachmentStorage;
 use Symfony\Component\HttpFoundation\Response;
 
 class PictureController
 {
     public function __construct(
-        private Paths $paths,
+        private AttachmentStorage $storage,
         private PictureRepository $pictureRepository,
     ) {
     }
 
     public function download(int $id)
     {
-        $path = $this->paths->upload.'/pictures/'.$id;
-
-        if (!file_exists($path)) {
+        $picture = $this->pictureRepository->find($id);
+        $path = $picture ? $this->storage->path($picture) : null;
+        if (!$path || !is_file($path)) {
             return new Response(status: Response::HTTP_NOT_FOUND);
         }
-
-        $picture = $this->pictureRepository->find($id);
 
         return new Response(content: file_get_contents($path), headers: [
             'Content-Type' => $picture->mime,

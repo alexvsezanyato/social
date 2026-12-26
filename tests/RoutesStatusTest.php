@@ -1,36 +1,23 @@
 <?php
 
 use Symfony\Component\HttpFoundation\Request;
-use Symfony\Component\HttpFoundation\Response;
 
-use App\Services\App;
+uses(Tests\TestCase::class);
 
-beforeAll(function () {
-    define('BASE_DIR', dirname(__DIR__));
-    App::$instance = require BASE_DIR.'/bootstrap/app.php';
-});
+it('renders guest pages without a current user', function (string $path) {
+    $response = $this->send(Request::create($path));
+    expect($response->getStatusCode())->toBe(200)
+        ->and($response->getContent())->not->toContain('data-current-user');
+})->with(['/auth/login', '/auth/register']);
 
-it('returns 200', function ($path, $method) {
-    $app = App::$instance;
+it('returns the signed-in user in the page without private fields', function () {
+    $this->register('Alice "&<');
+    $this->login('Alice "&<');
 
-    $request = Request::create($path, $method);
-    $response = $app->handleRequest($request);
+    $response = $this->send(Request::create('/profile/index'));
+    expect($response->getStatusCode())->toBe(200);
+    preg_match('/data-current-user="([^"]+)"/', $response->getContent(), $matches);
+    $user = json_decode(html_entity_decode($matches[1]), true, flags: JSON_THROW_ON_ERROR);
 
-    expect($response->getStatusCode())->toBe(Response::HTTP_OK);
-})->with([
-    ['/auth/login', 'GET'],
-    ['/auth/register', 'GET'],
-]);
-
-it('returns 200 (/api/auth/login)', function () {
-    $app = App::$instance;
-
-    $request = Request::create('/api/auth/login',  'POST', [
-        'login' => 'test1057243321',
-        'password' => 'O3qYFy76@H-3',
-    ]);
-
-    $response = $app->handleRequest($request);
-
-    expect($response->getStatusCode())->toBe(Response::HTTP_OK);
+    expect($user)->toBe(['id' => 1, 'login' => 'Alice "&<', 'age' => 20, 'public' => '']);
 });

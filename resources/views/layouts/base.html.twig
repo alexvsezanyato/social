@@ -9,37 +9,8 @@
     {% block style %}{% endblock %}
 
     <script type="module" src="{{ vite('main.ts') }}"></script>
-    <script>
-        {
-            let user = null;
-
-            window.globals = {
-                getUser: async function(id) {
-                    if (user !== null) {
-                        return user;
-                    }
-
-                    const uri = new URL('/api/profile/get', window.location.origin);
-
-                    if (id) {
-                        uri.searchParams.set('id', id);
-                    }
-
-                    try {
-                        const response = await fetch(uri);
-                        user = response.json();
-                    } catch (e) {
-                        console.error('Failed to fetch user data', e);
-                        return null;
-                    }
-
-                    return user;
-                },
-            };
-        }
-    </script>
 </head>
-<body>
+<body data-current-user="{{ globals.user|json_encode }}">
     {{ include('/common/header.html.twig') }}
 
     <div class="wrapper">

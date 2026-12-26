@@ -21,8 +21,8 @@ export function getPostComment(id: number): Promise<IPostComment> {
 export function createPostComment(data: {
     postId: number,
     text: string,
-}): Promise<number> {
-    return api<number>(http.post(prefix, data));
+}): Promise<IPostComment> {
+    return api<IPostComment>(http.post(prefix, data));
 }
 
 export function deletePostComment(id: number): Promise<void> {

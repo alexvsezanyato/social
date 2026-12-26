@@ -20,11 +20,6 @@ class Post
     #[ORM\Column]
     public ?string $text = null;
 
-    #[ORM\Column(
-        name: 'author_id',
-    )]
-    public ?int $authorId = null;
-
     #[ORM\ManyToOne(
         targetEntity: User::class,
         inversedBy: 'posts',
@@ -38,18 +33,21 @@ class Post
     #[ORM\OneToMany(
         targetEntity: Picture::class,
         mappedBy: 'post',
+        cascade: ['remove'],
     )]
     public Collection $pictures;
 
     #[ORM\OneToMany(
         targetEntity: Document::class,
         mappedBy: 'post',
+        cascade: ['remove'],
     )]
     public Collection $documents;
 
     #[ORM\OneToMany(
         targetEntity: PostComment::class,
         mappedBy: 'post',
+        cascade: ['remove'],
     )]
     public Collection $comments;
 

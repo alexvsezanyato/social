@@ -2,304 +2,80 @@
 
 namespace App\Http\Controllers\Api;
 
-use App\Support\Paths;
-use App\Entities\Document;
-use App\Entities\Picture;
-use App\Entities\Post;
+use App\Http\Serializers\PostSerializer;
 use App\Repositories\PostRepository;
+use App\Services\PostService;
 use App\Services\UserService;
-use Doctrine\ORM\EntityManagerInterface;
-use Symfony\Component\HttpFoundation\File\Exception\FileException;
-use Symfony\Component\HttpFoundation\File\File;
+use Symfony\Component\HttpFoundation\File\UploadedFile;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
-use Symfony\Component\HttpFoundation\File\UploadedFile;
 
 class PostController
 {
     public function __construct(
         private UserService $userService,
-        private EntityManagerInterface $entityManager,
+        private PostService $postService,
         private PostRepository $postRepository,
-        private Paths $paths,
     ) {
     }
 
-    public function create(Request $request)
+    public function create(Request $request): Response
     {
         $text = $request->request->get('text', '');
+        $documents = $request->files->all('documents');
+        $pictures = $request->files->all('pictures');
 
-        if (strlen($text) === 0 || mb_strlen($text) > 2000) {
+        if ($text === '' || mb_strlen($text) > 2000 || count($pictures) > 9 || count($documents) > 9) {
             return new Response(status: Response::HTTP_BAD_REQUEST);
         }
 
-        if ($request->files->count() > 18) {
-            return new Response(status: Response::HTTP_BAD_REQUEST);
-        }
-
-        /** @var UploadedFile[] */
-        $documents = $request->files->all('documents') ?: [];
-
-        /** @var UploadedFile[] */
-        $pictures = $request->files->all('pictures') ?: [];
-
-        if (count($pictures) > 9 || count($documents) > 9) {
-            return new Response(status: Response::HTTP_BAD_REQUEST);
-        }
-
-        $this->entityManager->beginTransaction();
-
-        $post = new Post();
-        $post->author = $this->userService->getCurrentUser();
-        $post->text = $text;
-        $this->entityManager->persist($post);
-        $this->entityManager->flush();
-
-        $documentUploadDirectory = $this->paths->upload.'/documents';
-        $pictureUploadDirectory = $this->paths->upload.'/pictures';
-
-        foreach ($documents as $i => $file) {
-            if (!$file->isValid()) {
-                $this->entityManager->rollback();
-                return new Response(content: $file->getErrorMessage(), status: Response::HTTP_INTERNAL_SERVER_ERROR);
-            }
-
-            $document = new Document();
-            $document->post = $post;
-            $document->source = '';
-            $document->mime = $file->getMimeType();
-            $document->name = $file->getClientOriginalName();
-            $this->entityManager->persist($document);
-            $this->entityManager->flush();
-
-            $documentFileName = $document->id;
-
-            if (file_exists($documentUploadDirectory . '/' . $documentFileName)) {
-                $this->entityManager->rollback();
-                return new Response(status: Response::HTTP_INTERNAL_SERVER_ERROR);
-            }
-
-            try {
-                $file = $file->move($documentUploadDirectory, $documentFileName);
-            } catch (FileException $e) {
-                $this->entityManager->rollback();
-                return new Response(content: $e->getMessage(), status: Response::HTTP_INTERNAL_SERVER_ERROR);
+        foreach ([$documents, $pictures] as $files) {
+            foreach ($files as $file) {
+                if (!$file instanceof UploadedFile || !$file->isValid()) {
+                    return new Response(status: Response::HTTP_BAD_REQUEST);
+                }
             }
         }
 
-        foreach ($pictures as $i => $file) {
-            if (!$file->isValid()) {
-                $this->entityManager->rollback();
-                return new Response(content: $file->getErrorMessage(), status: Response::HTTP_INTERNAL_SERVER_ERROR);
-            }
-
-            $picture = new Picture();
-            $picture->post = $post;
-            $picture->source = '';
-            $picture->mime = $file->getMimeType();
-            $picture->name = $file->getClientOriginalName();
-            $this->entityManager->persist($picture);
-            $this->entityManager->flush();
-
-            $pictureFileName = $picture->id;
-
-            if (file_exists($pictureUploadDirectory . '/' . $pictureFileName)) {
-                $this->entityManager->rollback();
-                return new Response(status: Response::HTTP_INTERNAL_SERVER_ERROR);
-            }
-
-            try {
-                $file = $file->move($pictureUploadDirectory, $pictureFileName);
-            } catch (FileException $e) {
-                $this->entityManager->rollback();
-                return new Response(content: $e->getMessage(), status: Response::HTTP_INTERNAL_SERVER_ERROR);
-            }
-        }
-
-        try {
-            $this->entityManager->flush();
-            $this->entityManager->commit();
-        } catch (\Exception $e) {
-            $this->entityManager->rollback();
-            return new Response(content: $e->getMessage(), status: Response::HTTP_INTERNAL_SERVER_ERROR);
-        }
-
-        return new Response(content: $post->id, status: Response::HTTP_CREATED);
+        $post = $this->postService->create($this->userService->getCurrentUser(), $text, $documents, $pictures);
+        return new JsonResponse(PostSerializer::serialize($post), Response::HTTP_CREATED);
     }
 
-    public function delete(int $id)
+    public function delete(int $id): Response
     {
         $post = $this->postRepository->find($id);
-
-        if ($post->authorId !== $this->userService->getId()) {
-            return new Response(status: Response::HTTP_FORBIDDEN);
-        }
-
         if (!$post) {
             return new Response(status: Response::HTTP_NOT_FOUND);
         }
 
-        $this->entityManager->beginTransaction();
-
-        foreach ($post->documents as $document) {
-            $this->entityManager->remove($document);
+        if ($post->author->id !== $this->userService->getId()) {
+            return new Response(status: Response::HTTP_FORBIDDEN);
         }
 
-        foreach ($post->pictures as $picture) {
-            $this->entityManager->remove($picture);
-        }
-
-        $this->entityManager->remove($post);
-
-        try {
-            $this->entityManager->flush();
-            $this->entityManager->commit();
-        } catch (\Exception $e) {
-            return new Response(
-                content: $e->getMessage(),
-                status: Response::HTTP_INTERNAL_SERVER_ERROR,
-            );
-        }
-
+        $this->postService->delete($post);
         return new Response(status: Response::HTTP_NO_CONTENT);
     }
 
-    public function index(Request $request) {
-        $authorId = (int)$request->query->get('authorId', 0);
-        $before = (int)$request->query->get('before', -1);
-        $limit = (int)$request->query->get('limit', 1);
+    public function index(Request $request): JsonResponse
+    {
+        $before = $request->query->getInt('before', -1);
+        $posts = $this->postRepository->findWithPagination(
+            before: $before === -1 ? null : $before,
+            limit: $request->query->getInt('limit', 1),
+            authorId: $request->query->getInt('authorId') ?: $this->userService->getId(),
+        );
 
-        if ($authorId === 0) {
-            $authorId = $this->userService->getId();
-        }
-
-        $result = [];
-
-        try {
-            $posts = $this->postRepository->findWithPagination(
-                before: $before === -1 ? null : $before,
-                limit: $limit,
-                authorId: $authorId,
-            );
-        } catch (\Exception $e) {
-            return new Response(
-                content: $e->getMessage(),
-                status: Response::HTTP_INTERNAL_SERVER_ERROR,
-            );
-        }
-
-        foreach ($posts as $post) {
-            $result[$post->id] = [
-                'id' => $post->id,
-                'text' => $post->text,
-                'author' => [
-                    'id' => $post->author->id,
-                    'login' => $post->author->login,
-                    'age' => $post->author->age,
-                    'public' => $post->author->public,
-                ],
-                'createdAt' => [
-                    'date' => $post->createdAt->format('Y-m-d'),
-                    'time' => $post->createdAt->format('H:i:s'),
-                ],
-                'pictures' => [],
-                'documents' => [],
-                'comments' => [],
-            ];
-
-            foreach ($post->documents as $document) {
-                $result[$post->id]['documents'][] = [
-                    'id' => $document->id,
-                    'pid' => $document->post->id,
-                    'name' => $document->name,
-                    'mime' => $document->mime,
-                    'source' => $document->source,
-                ];
-            }
-
-            foreach ($post->pictures as $picture) {
-                $result[$post->id]['pictures'][] = [
-                    'id' => $picture->id,
-                    'pid' => $picture->post->id,
-                    'name' => $picture->name,
-                    'mime' => $picture->mime,
-                    'source' => $picture->source,
-                ];
-            }
-
-            foreach ($post->comments as $comment) {
-                $result[$post->id]['comments'][] = [
-                    'id' => $comment->id,
-                    'author' => [
-                        'id' => $comment->author->id,
-                        'login' => $post->author->login,
-                        'age' => $post->author->age,
-                        'public' => $comment->author->public,
-                    ],
-                    'text' => $comment->text,
-                ];
-            }
-        }
-
-        return new JsonResponse(array_values($result));
+        return new JsonResponse(array_map(PostSerializer::serialize(...), $posts));
     }
 
-    public function show(int $id)
+    public function show(int $id): Response
     {
         $post = $this->postRepository->find($id);
-
-        $result = [
-            'id' => $post->id,
-            'text' => $post->text,
-            'author' => [
-                'id' => $post->author->id,
-                'login' => $post->author->login,
-                'age' => $post->author->age,
-                'public' => $post->author->public,
-            ],
-            'createdAt' => [
-                'date' => $post->createdAt->format('Y-m-d'),
-                'time' => $post->createdAt->format('H:i:s'),
-            ],
-            'pictures' => [],
-            'documents' => [],
-            'comments' => [],
-        ];
-
-        foreach ($post->documents as $document) {
-            $result['documents'][] = [
-                'id' => $document->id,
-                'pid' => $document->post->id,
-                'name' => $document->name,
-                'mime' => $document->mime,
-                'source' => $document->source,
-            ];
+        if (!$post) {
+            return new Response(status: Response::HTTP_NOT_FOUND);
         }
 
-        foreach ($post->pictures as $picture) {
-            $result['pictures'][] = [
-                'id' => $picture->id,
-                'pid' => $picture->post->id,
-                'name' => $picture->name,
-                'mime' => $picture->mime,
-                'source' => $picture->source,
-            ];
-        }
-
-        foreach ($post->comments as $comment) {
-            $result['comments'][] = [
-                'id' => $comment->id,
-                'author' => [
-                    'id' => $comment->author->id,
-                    'login' => $post->author->login,
-                    'age' => $post->author->age,
-                    'public' => $comment->author->public,
-                ],
-                'text' => $comment->text,
-            ];
-        }
-
-        return new JsonResponse($result);
+        return new JsonResponse(PostSerializer::serialize($post));
     }
 }

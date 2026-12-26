@@ -5,6 +5,7 @@
   "scripts": {
     "build": "vite build",
     "dev": "vite dev",
+    "test": "node tests/Frontend/pages.test.js",
     "postinstall": "node postinstall.js"
   },
   "devDependencies": {

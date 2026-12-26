@@ -21,7 +21,7 @@ class PostComment
     )]
     public string $text;
 
-    #[ORM\ManyToOne(targetEntity: Post::class)]
+    #[ORM\ManyToOne(targetEntity: Post::class, inversedBy: 'comments')]
     #[ORM\JoinColumn(
         name: 'post_id',
         referencedColumnName: 'id',

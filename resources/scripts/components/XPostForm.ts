@@ -3,7 +3,7 @@ import {html, css, CSSResultGroup} from 'lit';
 import {customElement, property} from 'lit/decorators.js';
 import {map} from 'lit/directives/map.js';
 import PostData from '@/types/post';
-import {createPost, getPost} from '@/api/post';
+import {createPost} from '@/api/post';
 
 @customElement('x-post-form')
 export default class XPostForm extends XElement {
@@ -161,7 +161,7 @@ export default class XPostForm extends XElement {
     }
 
     public async send() {
-        const postId = await createPost({
+        const post = await createPost({
             text: this.textElement.value,
             documents: this.documents,
             pictures: this.pictures,
@@ -170,7 +170,7 @@ export default class XPostForm extends XElement {
         this.dispatchEvent(new CustomEvent<PostData>('post:created', {
             bubbles: true,
             composed: true,
-            detail: await getPost(postId),
+            detail: post,
         }));
     }
 

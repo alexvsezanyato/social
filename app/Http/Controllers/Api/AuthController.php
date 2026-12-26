@@ -3,18 +3,17 @@
 namespace App\Http\Controllers\Api;
 
 use App\Entities\User;
-use Symfony\Component\HttpFoundation\Cookie;
+use App\Repositories\UserRepository;
+use App\Services\UserService;
+use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
-use Symfony\Component\HttpFoundation\Session\SessionInterface;
-use Doctrine\ORM\EntityManagerInterface;
-use App\Repositories\UserRepository;
 
 class AuthController
 {
     public function __construct(
         private UserRepository $userRepository,
-        private SessionInterface $session,
+        private UserService $userService,
         private EntityManagerInterface $entityManager,
     ) {
     }
@@ -41,37 +40,13 @@ class AuthController
             return new Response(status: Response::HTTP_BAD_REQUEST);
         }
 
-        $this->session->set('id', $user->id);
-        $userAgent = $request->server->get('HTTP_USER_AGENT', 'ua');
-        $this->session->set('hash', hash('md5', $userAgent));
-
-        $random = $user->random ?? base64_encode(random_bytes(256 * 0.6666));
-        $id = $user->id;
-        $cookie = $id . '-' . hash('sha256', $id . $random);
-
-        if ($user->random === null) {
-            $user->random = $random;
-
-            $this->entityManager->persist($user);
-
-            try {
-                $this->entityManager->flush();
-            } catch (\Exception $e) {
-                $this->session->remove('id');
-                $this->session->remove('hash');
-
-                return new Response(status: Response::HTTP_BAD_REQUEST);
-            }
+        if ($user->random === null || $user->random === '') {
+            $user->random = bin2hex(random_bytes(32));
+            $this->entityManager->flush();
         }
 
         $response = new Response(status: Response::HTTP_NO_CONTENT);
-
-        $response->headers->setCookie(new Cookie(
-            name: 'pid',
-            value: $cookie,
-            expire: time() + 60 * 60 * 24 * 365,
-            secure: false,
-        ));
+        $response->headers->setCookie($this->userService->signIn($user));
 
         return $response;
     }
@@ -117,7 +92,7 @@ class AuthController
         $user->age = (int)$age;
         $user->hash = $hash;
         $user->salt = $salt;
-        $user->random = rand();
+        $user->random = bin2hex(random_bytes(32));
 
         $this->entityManager->persist($user);
         $this->entityManager->flush();

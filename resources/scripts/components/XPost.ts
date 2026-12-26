@@ -36,7 +36,7 @@ export default class XPost extends XElement {
         });
 
         this.addEventListener('post-comment:created', (e: CustomEvent<PostCommentData>) => {
-            this.data.comments.unshift(e.detail);
+            this.data.comments = [e.detail, ...this.data.comments];
             this.requestUpdate();
         });
     }

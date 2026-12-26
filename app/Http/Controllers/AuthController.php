@@ -3,14 +3,14 @@
 namespace App\Http\Controllers;
 
 use App\Helpers\ViewInterface;
+use App\Services\UserService;
 use Symfony\Component\HttpFoundation\Response;
-use Symfony\Component\HttpFoundation\Session\SessionInterface;
 
 class AuthController
 {
     public function __construct(
         private ViewInterface $view,
-        private SessionInterface $session,
+        private UserService $userService,
     ) {
     }
 
@@ -26,7 +26,7 @@ class AuthController
 
     public function logout()
     {
-        $this->session->invalidate();
+        $this->userService->signOut();
 
         $response = new Response(status: Response::HTTP_TEMPORARY_REDIRECT, headers: [
             'location' => '/auth/login',

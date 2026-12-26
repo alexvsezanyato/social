@@ -5,9 +5,10 @@ import PostData from '@/types/post';
 import Modal from '@/components/XModal';
 import {getUser} from '@/api/user';
 import User from '@/types/user';
-import {getPost, getPosts} from '@/api/post';
+import {getPosts} from '@/api/post';
+import PostFeed from '@/services/post-feed';
 import PostForm from '@/components/XPostForm';
-import states from '@/states';
+import {currentUser} from '@/states';
 
 @customElement('x-profile-page')
 export default class XProfilePage extends XElement {
@@ -43,33 +44,29 @@ export default class XProfilePage extends XElement {
         }
     `];
 
-    @state()
-    private _posts: PostData[];
+    private readonly authorId = Number(new URL(window.location.href).searchParams.get('id')) || currentUser().id;
+    private readonly feed = new PostFeed(this, (posts, limit) =>
+        getPosts({authorId: this.authorId, before: posts.at(-1)?.id, limit})
+    );
 
     @state()
-    private _user: User;
+    private _user?: User;
 
     constructor() {
         super();
 
-        const uri = new URL(window.location.href);
-        const userId = Number(uri.searchParams.get('id'));
-        
-        getUser(userId).then(user => {
-            this._user = user;
-        });
-
-        getPosts({
-            authorId: userId,
-            limit: 10,
-        }).then(posts => {
-            this._posts = posts;
-        });
+        if (this.authorId === currentUser().id) {
+            this._user = currentUser();
+        } else {
+            getUser(this.authorId).then(user => {
+                this._user = user;
+            });
+        }
 
         this.addEventListener('post:created', (e: CustomEvent<PostData>) => {
             this.postFormModal.hide();
             this.postForm.clean();
-            this._posts = [e.detail, ...this._posts];
+            this.feed.prepend(e.detail);
         });
     }
 
@@ -81,10 +78,16 @@ export default class XProfilePage extends XElement {
 
             <div class="posts-header">
                 <h3>Posts</h3>
-                ${states.user.id === this._user.id ? html`<button @click="${() => this.postFormModal.show()}" class="new-post">New</button>` : ''}
+                ${currentUser().id === this._user?.id ? html`<button @click="${() => this.postFormModal.show()}" class="new-post">New</button>` : ''}
             </div>
 
-            ${this._posts !== undefined ? html`<x-posts .posts="${this._posts}"></x-posts>` : ''}
+            <x-posts
+                .posts=${this.feed.posts}
+                .hasMore=${this.feed.hasMore && !this.feed.loading}
+                .failed=${this.feed.failed}
+                @posts:more=${this.feed.loadMore}
+                @post:deleted=${this.feed.remove}
+            ></x-posts>
 
             <x-modal class="post-form-modal" x-title="New post" hidden>
                 <x-post-form class="post-form" slot="content"></x-post-form>

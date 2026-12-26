@@ -2,13 +2,17 @@
 
 namespace App\Services;
 
-use Symfony\Component\HttpFoundation\Request;
-use Symfony\Component\HttpFoundation\Session\SessionInterface;
 use App\Entities\User;
 use App\Repositories\UserRepository;
+use Symfony\Component\HttpFoundation\Cookie;
+use Symfony\Component\HttpFoundation\Request;
+use Symfony\Component\HttpFoundation\Session\SessionInterface;
 
 class UserService
 {
+    private bool $resolved = false;
+    private ?User $currentUser = null;
+
     public function __construct(
         private SessionInterface $session,
         private Request $request,
@@ -16,60 +20,76 @@ class UserService
     ) {
     }
 
+    public function signIn(User $user): Cookie
+    {
+        $this->session->migrate(true);
+        $this->session->set('id', $user->id);
+        $this->session->set('hash', $this->sessionHash());
+        $this->currentUser = $user;
+        $this->resolved = true;
+
+        return new Cookie(
+            name: 'pid',
+            value: $this->cookieValue($user),
+            expire: time() + 365 * 86400,
+            secure: $this->request->isSecure(),
+        );
+    }
+
+    public function signOut(): void
+    {
+        $this->session->invalidate();
+        $this->currentUser = null;
+        $this->resolved = true;
+    }
+
     public function isAuthenticated(): bool
     {
-        $server = $this->request->server;
-        $cookies = $this->request->cookies;
-
-        $id = $this->session->get('id');
-        $hash = $this->session->get('hash');
-
-        $userAgent = $server->get('HTTP_USER_AGENT', 'agent');
-
-        if ($id !== null && $hash === hash('md5', $userAgent)) {
-            return true;
-        }
-
-        if (!$cookies->has('pid')) {
-            return false;
-        }
-
-        [$id, $hash] = explode('-', $cookies->get('pid'));
-        $user = $this->userRepository->find($id);
-
-        if ($user !== null && $id !== null && $hash === hash('sha256', $id . $user->random)) {
-            return true;
-        }
-
-        return false;
+        return $this->getCurrentUser() !== null;
     }
 
     public function getId(): ?int
     {
-        $cookies = $this->request->cookies;
-
-        $id = $this->session->get('id');
-
-        if ($id !== null) {
-            return $id;
-        }
-
-        if (!$cookies->has('pid')) {
-            return null;
-        }
-
-        [$id] = explode('-', $cookies->get('pid'));
-
-        if (!is_numeric($id)) {
-            throw new \Exception('Invalid user ID in auth cookie');
-        }
-
-        return (int)$id;
+        return $this->getCurrentUser()?->id;
     }
 
     public function getCurrentUser(): ?User
     {
-        $id = $this->getId();
-        return $id ? $this->userRepository->find($id) : null;
+        if (!$this->resolved) {
+            $this->currentUser = $this->resolveUser();
+            $this->resolved = true;
+        }
+
+        return $this->currentUser;
+    }
+
+    private function resolveUser(): ?User
+    {
+        $id = $this->session->get('id');
+        if (is_int($id) && $this->session->get('hash') === $this->sessionHash()) {
+            return $this->userRepository->find($id);
+        }
+
+        $cookie = $this->request->cookies->get('pid', '');
+        if (!preg_match('/^([1-9][0-9]{0,9})-[a-f0-9]{64}$/D', $cookie, $matches)) {
+            return null;
+        }
+
+        $user = $this->userRepository->find((int) $matches[1]);
+        if ($user === null || $user->random === null || $user->random === '') {
+            return null;
+        }
+
+        return hash_equals($this->cookieValue($user), $cookie) ? $user : null;
+    }
+
+    private function sessionHash(): string
+    {
+        return hash('md5', $this->request->server->get('HTTP_USER_AGENT', 'ua'));
+    }
+
+    private function cookieValue(User $user): string
+    {
+        return $user->id . '-' . hash('sha256', $user->id . $user->random);
     }
 }

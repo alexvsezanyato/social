@@ -1,7 +1,7 @@
 import XElement from '@/ui/XElement';
 import {CSSResultGroup, css, html} from 'lit';
 import {customElement, property} from 'lit/decorators.js';
-import {createPostComment, getPostComment} from '@/api/post-comment';
+import {createPostComment} from '@/api/post-comment';
 
 @customElement('x-post-comment-form')
 export default class XPostCommentForm extends XElement {
@@ -36,7 +36,7 @@ export default class XPostCommentForm extends XElement {
     async save() {
         const input = this.shadowRoot.querySelector('.input') as HTMLInputElement;
 
-        const commentId = await createPostComment({
+        const comment = await createPostComment({
             postId: this.postId,
             text: input.value,
         });
@@ -46,7 +46,7 @@ export default class XPostCommentForm extends XElement {
         this.dispatchEvent(new CustomEvent('post-comment:created', {
             bubbles: true,
             composed: true,
-            detail: await getPostComment(commentId),
+            detail: comment,
         }));
     }
 }

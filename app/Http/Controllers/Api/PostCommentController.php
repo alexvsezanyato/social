@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Api;
 
 use App\Entities\PostComment;
+use App\Http\Serializers\PostCommentSerializer;
 use App\Repositories\PostCommentRepository;
 use App\Repositories\PostRepository;
 use App\Services\UserService;
@@ -21,25 +22,30 @@ class PostCommentController
     ) {
     }
 
-    public function create(Request $request)
+    public function create(Request $request): Response
     {
         $data = $request->toArray();
+        $text = $data['text'] ?? null;
+        if (!is_string($text) || $text === '' || mb_strlen($text) > 2000) {
+            return new Response(status: Response::HTTP_BAD_REQUEST);
+        }
 
-        $user = $this->userService->getCurrentUser();
-        $postId = (int)$data['postId'];
-        $text = $data['text'];
+        $post = $this->postRepository->find((int) ($data['postId'] ?? 0));
+        if (!$post) {
+            return new Response(status: Response::HTTP_NOT_FOUND);
+        }
 
         $comment = new PostComment();
-        $comment->author = $user;
-        $comment->post = $this->postRepository->find($postId);
+        $comment->author = $this->userService->getCurrentUser();
+        $comment->post = $post;
         $comment->text = $text;
         $this->entityManager->persist($comment);
         $this->entityManager->flush();
 
-        return new Response($comment->id);
+        return new JsonResponse(PostCommentSerializer::serialize($comment), Response::HTTP_CREATED);
     }
 
-    public function delete(int $id)
+    public function delete(int $id): Response
     {
         $comment = $this->postCommentRepository->find($id);
 
@@ -56,20 +62,13 @@ class PostCommentController
         return new Response(status: Response::HTTP_NO_CONTENT);
     }
 
-    public function show(int $id)
+    public function show(int $id): Response
     {
         $comment = $this->postCommentRepository->find($id);
+        if (!$comment) {
+            return new Response(status: Response::HTTP_NOT_FOUND);
+        }
 
-        return new JsonResponse([
-            'id' => $comment->id,
-            'author' => [
-                'id' => $comment->author->id,
-                'login' => $comment->author->login,
-                'age' => $comment->author->age,
-                'public' => $comment->author->public,
-            ],
-            'postId' => $comment->post->id,
-            'text' => $comment->text,
-        ]);
+        return new JsonResponse(PostCommentSerializer::serialize($comment));
     }
 }

@@ -2,7 +2,7 @@
 
 namespace App\Http\Controllers\Api;
 
-use App\Entities\User;
+use App\Http\Serializers\UserSerializer;
 use App\Repositories\UserRepository;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Doctrine\ORM\EntityManagerInterface;
@@ -19,40 +19,19 @@ class UserController
     ) {
     }
 
-    public function index()
+    public function index(): JsonResponse
     {
-        $result = [];
-
-        foreach ($this->userRepository->findAll() as $user) {
-            $result[] = [
-                'id' => $user->id,
-                'login' => $user->login,
-                'age' => $user->age,
-                'public' => $user->public,
-            ];
-        }
-
-        return new JsonResponse($result);
+        return new JsonResponse(UserSerializer::collection($this->userRepository->findAll()));
     }
 
-    public function show(int $id = 0)
+    public function show(int $id = 0): Response
     {
-        if ($id === 0) {
-            $id = $this->userService->getId();
-        }
-
-        $user = $this->entityManager->getRepository(User::class)->find($id);
-
-        if ($user === null) {
+        $user = $id === 0 ? $this->userService->getCurrentUser() : $this->userRepository->find($id);
+        if (!$user) {
             return new Response(status: Response::HTTP_NOT_FOUND);
         }
 
-        return new JsonResponse([
-            'id' => $user->id,
-            'login' => $user->login,
-            'age' => $user->age,
-            'public' => $user->public,
-        ]);
+        return new JsonResponse(UserSerializer::serialize($user));
     }
 
     public function patch(Request $request, int $id = 0)
@@ -73,7 +52,7 @@ class UserController
             return new Response(status: Response::HTTP_BAD_REQUEST);
         }
 
-        $user = $this->userRepository->find($id);
+        $user = $this->userService->getCurrentUser();
         $user->public = $public;
         $this->entityManager->flush();
 

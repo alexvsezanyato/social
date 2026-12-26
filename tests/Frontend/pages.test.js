@@ -1,0 +1,120 @@
+import {after, before, beforeEach, test} from 'node:test';
+import assert from 'node:assert/strict';
+import {setImmediate} from 'node:timers/promises';
+import {createServer} from 'vite';
+import 'lit';
+
+const viewer = {id: 1, login: 'Alice', public: 'Alice', age: 35};
+const other = {id: 2, login: 'Bob', public: 'Bob', age: 20};
+const calls = [];
+let server, http, Index, Profile, Friends, PostForm, CommentForm;
+
+before(async () => {
+    server = await createServer({
+        server: {middlewareMode: true, ws: false, watch: null},
+        optimizeDeps: {noDiscovery: true},
+    });
+    ({http} = await server.ssrLoadModule('/services/http-client.ts'));
+    globalThis.document = {body: {dataset: {currentUser: JSON.stringify(viewer)}}};
+    globalThis.window = {location: {href: 'http://local/'}};
+
+    Index = (await server.ssrLoadModule('/pages/XIndexPage.ts')).default;
+    Profile = (await server.ssrLoadModule('/pages/XProfilePage.ts')).default;
+    Friends = (await server.ssrLoadModule('/pages/XFriendsPage.ts')).default;
+    PostForm = (await server.ssrLoadModule('/components/XPostForm.ts')).default;
+    CommentForm = (await server.ssrLoadModule('/components/XPostCommentForm.ts')).default;
+});
+
+after(() => server.close());
+
+beforeEach(() => {
+    calls.length = 0;
+    http.defaults.adapter = async ({url, params}) => {
+        calls.push({url, params});
+        if (url === '/users/2') return {data: other};
+        if (url.endsWith('/suggestions')) return {data: [other]};
+        if (url.endsWith('/friends')) return {data: []};
+
+        const start = params.before ?? (31 - (params.from ?? 0));
+        return {data: Array.from({length: 10}, (_, i) => ({id: start - i - 1, author: other}))};
+    };
+});
+
+test('news keeps its source and ignores parallel clicks', async () => {
+    const {feed} = new Index();
+    await Promise.all([feed.loadMore(), feed.loadMore()]);
+    await feed.loadMore();
+    assert.deepEqual(calls, [
+        {url: '/recommended-posts', params: {from: 0, limit: 10}},
+        {url: '/recommended-posts', params: {from: 10, limit: 10}},
+    ]);
+    assert.equal(feed.posts.length, 20);
+});
+
+test('profile pagination keeps the author and uses the last ID', async () => {
+    window.location.href = 'http://local/profile/index?id=2';
+    const profile = new Profile();
+    profile.render();
+    await profile.feed.loadMore();
+    await profile.feed.loadMore();
+    assert.deepEqual(calls.at(-1), {url: '/posts', params: {authorId: 2, before: 21, limit: 10}});
+});
+
+test('creating a post preserves loaded pages and previously deleted items stay absent', async () => {
+    window.location.href = 'http://local/profile/index';
+    const {feed} = new Profile();
+    await feed.loadMore();
+    await feed.loadMore();
+    feed.remove(new CustomEvent('post:deleted', {detail: feed.posts[0]}));
+    feed.prepend({id: 31, author: viewer});
+    assert.deepEqual(calls.map(call => call.url), ['/posts', '/posts']);
+    assert.equal(feed.posts.length, 20);
+    assert.equal(feed.posts[0].id, 31);
+    assert.equal(feed.posts.at(-1).id, 11);
+    assert.ok(!feed.posts.some(post => post.id === 30));
+});
+
+test('an empty result terminates pagination', async () => {
+    http.defaults.adapter = async () => {
+        calls.push('page');
+        return {data: []};
+    };
+    const {feed} = new Index();
+    await feed.loadMore();
+    await feed.loadMore();
+    assert.equal(feed.hasMore, false);
+    assert.equal(calls.length, 1);
+});
+
+test('friend events move the user between the two lists', async () => {
+    const page = new Friends();
+    await setImmediate();
+    page.dispatchEvent(new CustomEvent('friend:added', {detail: other}));
+    assert.deepEqual(page._friends, [other]);
+    assert.deepEqual(page._suggestedFriends, []);
+    page.dispatchEvent(new CustomEvent('friend:removed', {detail: other}));
+    assert.deepEqual(page._friends, []);
+    assert.deepEqual(page._suggestedFriends, [other]);
+});
+
+test('forms dispatch the POST response without a second request', async () => {
+    const post = {id: 9, text: 'Example', author: viewer};
+    const comment = {id: 3, postId: post.id, text: 'Reply', author: viewer};
+    http.defaults.adapter = async ({url, method}) => {
+        calls.push([method, url]);
+        return {data: url === '/posts' ? post : comment};
+    };
+    const form = new PostForm();
+    Object.defineProperty(form, 'textElement', {value: {value: post.text}});
+    const reply = new CommentForm();
+    reply.postId = post.id;
+    Object.defineProperty(reply, 'shadowRoot', {value: {querySelector: () => ({value: comment.text})}});
+
+    const results = [];
+    form.addEventListener('post:created', event => results.push(event.detail));
+    reply.addEventListener('post-comment:created', event => results.push(event.detail));
+    await form.send();
+    await reply.save();
+    assert.deepEqual(calls, [['post', '/posts'], ['post', '/post-comments']]);
+    assert.deepEqual(results, [post, comment]);
+});

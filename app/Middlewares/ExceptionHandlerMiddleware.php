@@ -19,7 +19,7 @@ class ExceptionHandlerMiddleware implements MiddlewareInterface
             return $handler($request);
         } catch (\Throwable $e) {
             $this->logger->error($e);
-            return new Response($e, Response::HTTP_INTERNAL_SERVER_ERROR);
+            return new Response(status: Response::HTTP_INTERNAL_SERVER_ERROR);
         }
     }
 }

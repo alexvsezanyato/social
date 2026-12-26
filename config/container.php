@@ -76,8 +76,7 @@ return [
     EntityManagerInterface::class => function(Connection $connection, Paths $paths): EntityManagerInterface {
         $config = new ORMConfiguration();
         $config->setMetadataDriverImpl(new AttributeDriver([$paths->app.'/Entities']));
-        $config->setProxyDir($paths->cache.'/doctrine/proxy');
-        $config->setProxyNamespace('App\\Cache\\Doctrine\\Proxy');
+        $config->enableNativeLazyObjects(true);
         return new EntityManager($connection, $config);
     },
 

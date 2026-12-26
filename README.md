@@ -16,3 +16,19 @@ docker compose exec frontend npm run build
     - Прикрепление изображений
     - Прикрепление файлов
 - Комментирование постов
+
+### Публикация через API
+
+При успешном запросе `POST /api/posts` и `POST /api/post-comments` возвращают
+`201 Created` и созданный объект в JSON. Формат совпадает с ответом
+`GET` по идентификатору. Поле `id` находится внутри объекта.
+
+### Тесты
+
+```sh
+docker compose exec php vendor/bin/pest
+docker compose exec frontend npm test
+```
+
+Серверные тесты используют SQLite в памяти и временный каталог для файлов.
+Клиентские тесты запускают компоненты через Vite в Node.js и подменяют ответы API.

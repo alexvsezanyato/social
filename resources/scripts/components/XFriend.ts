@@ -1,6 +1,6 @@
 import XBlock from '@/ui/XBlock';
 import {CSSResultGroup, css, html} from 'lit';
-import {customElement, property} from 'lit/decorators.js';
+import {customElement, property, state} from 'lit/decorators.js';
 import User from '@/types/user';
 import {addFriend, removeFriend} from '@/api/user';
 
@@ -36,8 +36,11 @@ export default class XFriend extends XBlock {
     @property({attribute: false})
     friend: User;
 
-    @property({attribute: false})
-    actions: string[] = [];
+    @property({attribute: 'is-friend', type: Boolean})
+    isFriend = false;
+
+    @state()
+    private _pending = false;
 
     render() {
         return html`
@@ -46,10 +49,11 @@ export default class XFriend extends XBlock {
                     <a class="login" href="/profile/index?id=${this.friend.id}">${this.friend.login}</a>
                 </div>
 
-                ${this.actions.length !== 0 ? html`<x-actions>
-                    ${this.actions.includes('add') ? html`<x-action @click="${this.onAdd}" x-icon="user-plus"></x-action>` : ''}
-                    ${this.actions.includes('remove') ? html`<x-action @click="${this.onRemove}" x-icon="user-minus"></x-action>` : ''}
-                </x-actions>` : ''}
+                <x-actions>
+                    ${!this._pending ? html`
+                        <x-action @click=${this.changeFriendship} x-icon="${this.isFriend ? 'user-minus' : 'user-plus'}"></x-action>
+                    ` : ''}
+                </x-actions>
             </div>
 
             <div class="content">
@@ -59,23 +63,21 @@ export default class XFriend extends XBlock {
         `;
     }
 
-    async onAdd() {
-        await addFriend(this.user.id, this.friend.id);
+    private async changeFriendship() {
+        if (this._pending) return;
 
-        this.dispatchEvent(new CustomEvent('friend:added', {
-            bubbles: true,
-            composed: true,
-            detail: this,
-        }));
-    }
+        this._pending = true;
+        try {
+            const update = this.isFriend ? removeFriend : addFriend;
+            await update(this.user.id, this.friend.id);
 
-    async onRemove() {
-        await removeFriend(this.user.id, this.friend.id);
-
-        this.dispatchEvent(new CustomEvent('friend:removed', {
-            bubbles: true,
-            composed: true,
-            detail: this,
-        }));
+            this.dispatchEvent(new CustomEvent<User>(this.isFriend ? 'friend:removed' : 'friend:added', {
+                bubbles: true,
+                composed: true,
+                detail: this.friend,
+            }));
+        } finally {
+            this._pending = false;
+        }
     }
 }

@@ -4,8 +4,7 @@ import {customElement, state} from 'lit/decorators.js';
 import {repeat} from 'lit/directives/repeat.js';
 import User from '@/types/user';
 import {getFriends, getSuggestedFriends} from '@/api/user';
-import states from '@/states';
-import XFriend from '@/components/XFriend';
+import {currentUser} from '@/states';
 
 @customElement('x-friends-page')
 export default class XFriendsPage extends XElement {
@@ -18,24 +17,20 @@ export default class XFriendsPage extends XElement {
     constructor() {
         super();
 
-        getSuggestedFriends(states.user.id).then(users => {
-            this._suggestedFriends = users;
+        const id = currentUser().id;
+        Promise.all([getFriends(id), getSuggestedFriends(id)]).then(([friends, suggestions]) => {
+            this._friends = friends;
+            this._suggestedFriends = suggestions;
         });
 
-        getFriends(states.user.id).then(users => {
-            this._friends = users;
+        this.addEventListener('friend:added', (e: CustomEvent<User>) => {
+            this._suggestedFriends = this._suggestedFriends.filter(user => user.id !== e.detail.id);
+            this._friends = [...this._friends, e.detail];
         });
 
-        this.addEventListener('friend:added', (e: CustomEvent) => {
-            const friend = e.detail as XFriend;
-            friend.actions = friend.actions.filter(action => action !== 'add');
-            friend.actions = ['remove', ...friend.actions];
-        });
-
-        this.addEventListener('friend:removed', (e: CustomEvent) => {
-            const friend = e.detail as XFriend;
-            friend.actions = friend.actions.filter(action => action !== 'remove');
-            friend.actions = ['add', ...friend.actions];
+        this.addEventListener('friend:removed', (e: CustomEvent<User>) => {
+            this._friends = this._friends.filter(user => user.id !== e.detail.id);
+            this._suggestedFriends = [e.detail, ...this._suggestedFriends];
         });
     }
 
@@ -45,7 +40,7 @@ export default class XFriendsPage extends XElement {
             ${this._friends.length ? html`
                 <x-blocks>
                     ${repeat(this._friends, user => user.id, user => html`
-                        <x-friend .user="${states.user}" .friend="${user}" .actions="${['remove']}"></x-friend>
+                        <x-friend .user="${currentUser()}" .friend="${user}" is-friend></x-friend>
                     `)}
                 </x-blocks>
             `: ''}
@@ -54,7 +49,7 @@ export default class XFriendsPage extends XElement {
                 <h3>Suggestions</h3>
                 <x-blocks>
                     ${repeat(this._suggestedFriends, user => user.id, user => html`
-                        <x-friend .user="${states.user}" .friend="${user}" .actions="${['add']}"></x-friend>
+                        <x-friend .user="${currentUser()}" .friend="${user}"></x-friend>
                     `)}
                 </x-blocks>
             ` : ''}

@@ -21,7 +21,7 @@ class PostRepository extends EntityRepository
         }
 
         if ($authorId !== null) {
-            $queryBuilder->andWhere('p.authorId = :authorId');
+            $queryBuilder->andWhere('IDENTITY(p.author) = :authorId');
             $queryBuilder->setParameter('authorId', $authorId);
         }
 
@@ -32,6 +32,7 @@ class PostRepository extends EntityRepository
     {
         return $this->createQueryBuilder('p')
             ->orderBy('p.createdAt', 'DESC')
+            ->addOrderBy('p.id', 'DESC')
             ->setMaxResults($limit)
             ->setFirstResult($from)
             ->getQuery()

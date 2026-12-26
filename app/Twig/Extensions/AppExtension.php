@@ -2,6 +2,7 @@
 
 namespace App\Twig\Extensions;
 
+use App\Http\Serializers\UserSerializer;
 use App\Services\UserService;
 use App\Services\Vite\ViteInterface;
 use Twig\Extension\AbstractExtension;
@@ -25,9 +26,11 @@ class AppExtension extends AbstractExtension implements GlobalsInterface
 
     public function getGlobals(): array
     {
+        $user = $this->userService->getCurrentUser();
+
         return [
             'globals' => [
-                'user' => $this->userService->getCurrentUser(),
+                'user' => $user ? UserSerializer::serialize($user) : null,
             ],
         ];
     }

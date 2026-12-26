@@ -2,9 +2,11 @@
 
 namespace App\Http\Controllers\Api;
 
+use App\Entities\User;
+use App\Http\Serializers\UserSerializer;
 use App\Repositories\UserRepository;
-use Doctrine\ORM\EntityManagerInterface;
 use App\Services\UserService;
+use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Response;
 
@@ -17,70 +19,69 @@ class FriendController
     ) {
     }
 
-    public function index(int $userId)
+    public function index(int $userId): Response
     {
-        $result = [];
-
-        foreach ($this->userRepository->find($userId)->friends as $user) {
-            $result[] = [
-                'id' => $user->id,
-                'login' => $user->login,
-                'age' => $user->age,
-                'public' => $user->public,
-            ];
+        $user = $this->userRepository->find($userId);
+        if (!$user) {
+            return new Response(status: Response::HTTP_NOT_FOUND);
         }
 
-        return new JsonResponse($result);
+        return new JsonResponse(UserSerializer::collection($user->friends));
     }
 
-    public function create(int $userId, int $friendId)
+    public function create(int $userId, int $friendId): Response
     {
-        if ($userId === 0) {
-            $userId = $this->userService->getId();
+        $user = $this->owner($userId);
+        if (!$user) {
+            return new Response(status: Response::HTTP_FORBIDDEN);
         }
 
-        $user = $this->userRepository->find($userId);
+        if ($friendId === $user->id) {
+            return new Response(status: Response::HTTP_BAD_REQUEST);
+        }
+
         $friend = $this->userRepository->find($friendId);
-        $user->friends->add($friend);
-
-        try {
-            $this->entityManager->flush();
-        } catch (\Throwable $e) {
-            return new Response(content: $e, status: Response::HTTP_INTERNAL_SERVER_ERROR);
+        if (!$friend) {
+            return new Response(status: Response::HTTP_NOT_FOUND);
         }
+
+        if ($user->friends->contains($friend)) {
+            return new Response(status: Response::HTTP_NO_CONTENT);
+        }
+
+        $user->friends->add($friend);
+        $this->entityManager->flush();
 
         return new Response(status: Response::HTTP_CREATED);
     }
 
-    public function delete(int $userId, int $friendId)
+    public function delete(int $userId, int $friendId): Response
     {
-        $user = $this->userRepository->find($userId);
+        $user = $this->owner($userId);
+        if (!$user) {
+            return new Response(status: Response::HTTP_FORBIDDEN);
+        }
+
         $friend = $this->userRepository->find($friendId);
+        if (!$friend) {
+            return new Response(status: Response::HTTP_NOT_FOUND);
+        }
 
         $user->friends->removeElement($friend);
-
-        try {
-            $this->entityManager->flush();
-        } catch (\Throwable $e) {
-            return new Response(content: $e, status: Response::HTTP_INTERNAL_SERVER_ERROR);
-        }
+        $this->entityManager->flush();
 
         return new Response(status: Response::HTTP_NO_CONTENT);
     }
 
-    public function suggestions(int $userId)
+    private function owner(int $userId): ?User
     {
-        $result = [];
+        $user = $this->userService->getCurrentUser();
+        return ($userId === 0 || $userId === $user?->id) ? $user : null;
+    }
 
-        foreach ($this->userRepository->findSuggestedFriends($userId) as $user) {
-            $result[] = [
-                'id' => $user->id,
-                'login' => $user->login,
-                'age' => $user->age,
-                'public' => $user->public,
-            ];
-        }
-
-        return new JsonResponse($result);
+    public function suggestions(int $userId): Response
+    {
+        $users = $this->userRepository->findSuggestedFriends($userId);
+        return new JsonResponse(UserSerializer::collection($users));
     }
 }

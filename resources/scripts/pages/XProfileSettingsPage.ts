@@ -1,8 +1,8 @@
 import XElement from '@/ui/XElement';
 import {CSSResultGroup, css, html} from 'lit';
 import {customElement, state} from 'lit/decorators.js';
-import {getUser, patchUser} from '@/api/user';
-import IUser from '@/types/user';
+import {patchUser} from '@/api/user';
+import {currentUser} from '@/states';
 
 @customElement('x-profile-settings-page')
 export default class XProfileSettingsPage extends XElement {
@@ -125,15 +125,7 @@ export default class XProfileSettingsPage extends XElement {
     `];
 
     @state()
-    private _user: IUser;
-
-    constructor() {
-        super();
-        
-        getUser().then(user => {
-            this._user = user;
-        });
-    }
+    private _publicName = currentUser().public;
 
     render() {
         return html`
@@ -144,7 +136,7 @@ export default class XProfileSettingsPage extends XElement {
                     <div class="group-item">
                         <label class="input">
                             <div class="set-name">Public name: </div>
-                            <input placeholder="..." value="${this._user.public || ''}" @input="${(e: Event) => this._user.public = (e.target as HTMLInputElement).value}">
+                            <input placeholder="..." value="${this._publicName}" @input="${(e: Event) => this._publicName = (e.target as HTMLInputElement).value}">
                         </label>
                         <div class="set-desc">You must have public name to post or to comment.</div>
                     </div>
@@ -154,9 +146,9 @@ export default class XProfileSettingsPage extends XElement {
         `;
     }
 
-    save() {
-        patchUser(this._user.id, {
-            public: this._user.public,
-        });
+    async save() {
+        const name = this._publicName;
+        await patchUser(currentUser().id, {public: name});
+        currentUser().public = name;
     }
 }

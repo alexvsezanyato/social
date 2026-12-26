@@ -3,26 +3,24 @@
 namespace App\Http\Controllers;
 
 use App\Repositories\DocumentRepository;
-use App\Support\Paths;
+use App\Services\AttachmentStorage;
 use Symfony\Component\HttpFoundation\Response;
 
 class DocumentController
 {
     public function __construct(
-        private Paths $paths,
+        private AttachmentStorage $storage,
         private DocumentRepository $documentRepository,
     ) {
     }
 
     public function download(int $id)
     {
-        $path = $this->paths->upload.'/documents/'.$id;
-
-        if (!file_exists($path)) {
+        $document = $this->documentRepository->find($id);
+        $path = $document ? $this->storage->path($document) : null;
+        if (!$path || !is_file($path)) {
             return new Response(status: Response::HTTP_NOT_FOUND);
         }
-
-        $document = $this->documentRepository->find($id);
 
         return new Response(content: file_get_contents($path), headers: [
             'Content-Type' => $document->mime,
