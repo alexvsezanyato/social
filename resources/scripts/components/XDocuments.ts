@@ -13,7 +13,7 @@ export default class XDocuments extends XElement {
             width: calc(100% - 20px);
             margin: 0 10px;
             height: 1px;
-            border-bottom: 1px dashed #ddd;
+            border-bottom: 1px dashed var(--border);
         }
 
         :host > *:last-child::after {
@@ -39,7 +39,7 @@ export default class XDocuments extends XElement {
         }
 
         .item .link {
-            color: #000;
+            color: var(--text);
             text-decoration: none;
         }
 

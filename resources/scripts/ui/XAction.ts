@@ -15,7 +15,7 @@ export default class XAction extends XElement {
         }
 
         :host(:hover) {
-            background: #ddd;
+            background: var(--hover);
         }
 
         :host([x-align="center"]) {

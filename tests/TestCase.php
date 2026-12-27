@@ -62,6 +62,7 @@ abstract class TestCase extends BaseTestCase
         $app = require BASE_DIR.'/bootstrap/app.php';
         $container = $app->container;
         $container->set(Connection::class, $this->db);
+        $container->set(\App\Services\EventPublisherInterface::class, $this->createStub(\App\Services\EventPublisherInterface::class));
         $container->set(SessionInterface::class, $this->session);
         $container->set(ViteInterface::class, new ViteDevelopment('/vite'));
         $paths = get_object_vars($container->get(Paths::class));

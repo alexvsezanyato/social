@@ -9,7 +9,7 @@ import {createPost} from '@/api/post';
 export default class XPostForm extends XElement {
     static styles: CSSResultGroup = [XElement.styles, css`
         :host > * {
-            border-bottom: 1px solid #ddd;
+            border-bottom: 1px solid var(--border);
         }
 
         :host > *:last-child {
@@ -76,12 +76,12 @@ export default class XPostForm extends XElement {
             background-size: contain;
             border-radius: 3%;
             padding: 5px;
-            border: 1px solid #ddd;
+            border: 1px solid var(--border);
         }
 
         .picture .action {
             background-color: rgba(0, 0, 0, .6);
-            color: #fff;
+            color: var(--on-primary);
             opacity: 0;
         }
 

@@ -23,11 +23,11 @@ export default class XPostHeader extends XElement {
         }
 
         .user > a {
-            color: blue;
+            color: var(--link);
         }
 
         .datetime {
-            color: #444;
+            color: var(--muted);
             margin-right: 10px;
         }
     `];

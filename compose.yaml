@@ -8,6 +8,7 @@ services:
       - ./public:/var/www/public
     depends_on:
       - php
+      - events
     networks:
       - social.network
   php:
@@ -16,6 +17,18 @@ services:
     working_dir: /var/www
     volumes:
       - ./:/var/www
+    networks:
+      - social.network
+  events:
+    build: ./events
+    restart: unless-stopped
+    depends_on:
+      - postgres
+    environment:
+      PGHOST: postgres
+      PGDATABASE: social
+      PGUSER: social
+      PGPASSWORD: social
     networks:
       - social.network
   postgres:

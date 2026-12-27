@@ -6,9 +6,9 @@ import {customElement, property} from 'lit/decorators.js';
 export default class XBlock extends XElement {
     static styles?: CSSResultGroup = [XElement.styles, css`
         :host {
-            background: #fff;
+            background: var(--surface);
             border-radius: 8px;
-            border: 1px solid #ddd;
+            border: 1px solid var(--border);
         }
     `];
 

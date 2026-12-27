@@ -1,9 +1,10 @@
 <!doctype html>
 <html>
 <head>
+    {{ include('/common/theme.html.twig') }}
     <title>{{ title }}</title>
 
-    <link rel="stylesheet" href="/css/main.css">
+    <link rel="stylesheet" href="{{ stylesheet('main') }}">
     <link rel="stylesheet" href="/icons/fontawesome-free/css/all.min.css">
 
     {% block style %}{% endblock %}
@@ -14,7 +15,7 @@
     {{ include('/common/header.html.twig') }}
 
     <div class="wrapper">
-        <main>
+        <main tabindex="-1">
             {% block main %}{% endblock %}
         </main>
     </div>

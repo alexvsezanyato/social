@@ -28,7 +28,7 @@ export default class XPictures extends XElement {
             justify-content: flex-end;
             align-items: flex-start;
             padding: 5px;
-            border: 1px solid #ddd;
+            border: 1px solid var(--border);
         }
     `];
 

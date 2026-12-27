@@ -21,3 +21,24 @@ it('returns the signed-in user in the page without private fields', function () 
 
     expect($user)->toBe(['id' => 1, 'login' => 'Alice "&<', 'age' => 20, 'public' => '']);
 });
+
+it('renders the page title on direct visits', function (string $path, string $title) {
+    if (!str_starts_with($path, '/auth/')) {
+        $this->register('Alice');
+        $this->login('Alice');
+    }
+
+    $response = $this->send(Request::create($path));
+    expect($response->getContent())->toContain("<title>$title</title>", '/css/theme.css?v=', 'class="theme-toggle"');
+    if (!str_starts_with($path, '/auth/')) {
+        expect($response->getContent())->toContain('/css/main.css?v=');
+    }
+})->with([
+    ['/', 'News'],
+    ['/messages', 'Messages'],
+    ['/profile/index?id=1', 'Profile'],
+    ['/friends', 'Friends'],
+    ['/profile/settings', 'Profile settings'],
+    ['/auth/login', 'Login'],
+    ['/auth/register', 'Register'],
+]);

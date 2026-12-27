@@ -14,7 +14,7 @@ export default class XPostComments extends XElement {
             width: calc(100% - 20px);
             margin: 0 10px;
             height: 1px;
-            border-bottom: 1px dashed #ddd;
+            border-bottom: 1px dashed var(--border);
         }
 
         :host > *:last-child::after {

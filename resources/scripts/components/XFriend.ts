@@ -10,7 +10,7 @@ export default class XFriend extends XBlock {
         .header {
             display: flex;
             justify-content: space-between;
-            border-bottom: 1px dashed #ddd;
+            border-bottom: 1px dashed var(--border);
         }
 
         .login {
@@ -18,7 +18,7 @@ export default class XFriend extends XBlock {
             align-items: center;
             padding-left: 10px;
             height: 100%;
-            color: blue;
+            color: var(--link);
         }
 
         .login:hover {

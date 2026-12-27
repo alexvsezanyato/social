@@ -8,19 +8,24 @@ export default class XRegisterPage extends XElement {
     static styles?: CSSResultGroup = [XElement.styles, css`
         :host {
             width: 100%;
-            height: 100%;
+            min-height: 100dvh;
             display: flex;
             flex-direction: column;
             justify-content: center;
             align-items: center;
             gap: 10px;
         }
+        .link {
+            color: var(--link);
+        }
+
         .form {
+            background: var(--surface);
             display: flex;
             flex-direction: column;
             gap: 10px;
-            box-shadow: 0 15px 50px 0 #e3e3e3;
-            border: 1px solid #eee;
+            box-shadow: 0 15px 50px 0 var(--shadow);
+            border: 1px solid var(--divider);
             padding: 15px;
             border-radius: 8px;
             width: 300px;
@@ -33,7 +38,7 @@ export default class XRegisterPage extends XElement {
         .form input, .form .submit {
             padding: 10px;
             border-radius: 5px;
-            border: 1px solid #ddd;
+            border: 1px solid var(--border);
             width: 100%;
             font-size: 13px;
             cursor: pointer;
@@ -41,29 +46,30 @@ export default class XRegisterPage extends XElement {
             font-size: 16px;
         }
         .form input:hover {
-            box-shadow: 0 0 0 1px #ddd;
+            box-shadow: 0 0 0 1px var(--border);
         }
         .form input:focus {
             outline: none;
-            border: 1px solid #aaa;
-            box-shadow: 0 0 0 1px #aaa;
+            border: 1px solid var(--focus);
+            box-shadow: 0 0 0 1px var(--focus);
         }
         .form .submit {
-            background: #eee;
-            box-shadow: 0 2px 0 0 #d0d0d0;
-            border: 1px solid #e8e8e8;
+            color: var(--text);
+            background: var(--raised);
+            box-shadow: 0 2px 0 0 var(--border);
+            border: 1px solid var(--border);
             transition: all .1s ease;
         }
         .form .submit:hover {
-            background: #e6e6e6;
-            box-shadow: 0 2px 0 0 #bbb;
+            background: var(--hover);
+            box-shadow: 0 2px 0 0 var(--border);
         }
         .form .submit:active {
             transform: translate(0, 3px);
             box-shadow: none;
         }
         .form input::placeholder {
-            color: #888;
+            color: var(--placeholder);
         }
     `];
 

@@ -20,6 +20,10 @@ class AuthMiddleware implements MiddlewareInterface
         $isAuthenticationRoute = in_array('auth', $tags, true);
         $isAuthenticated = $this->userService->isAuthenticated();
 
+        if (!$isAuthenticated && in_array($request->getPathInfo(), ['/api/events/identity', '/api/messages'], true)) {
+            return new Response(status: Response::HTTP_UNAUTHORIZED);
+        }
+
         if (!$isAuthenticated && !$isAuthenticationRoute) {
             return new Response(status: Response::HTTP_TEMPORARY_REDIRECT, headers: [
                 'location' => '/auth/login',

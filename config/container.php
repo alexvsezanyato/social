@@ -42,6 +42,7 @@ use Monolog\Handler\StreamHandler;
 use Psr\Log\LoggerInterface;
 
 return [
+    App\Services\EventPublisherInterface::class => DI\autowire(App\Services\PostgresEventPublisher::class),
     'config' => fn (Paths $paths) => require $paths->base.'/config/app.php',
 
     SessionInterface::class      => DI\autowire(Session::class),

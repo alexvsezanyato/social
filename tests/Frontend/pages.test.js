@@ -1,13 +1,14 @@
 import {after, before, beforeEach, test} from 'node:test';
 import assert from 'node:assert/strict';
 import {setImmediate} from 'node:timers/promises';
+import {AxiosError} from 'axios';
 import {createServer} from 'vite';
 import 'lit';
 
 const viewer = {id: 1, login: 'Alice', public: 'Alice', age: 35};
 const other = {id: 2, login: 'Bob', public: 'Bob', age: 20};
 const calls = [];
-let server, http, Index, Profile, Friends, PostForm, CommentForm;
+let server, http, Messages, Index, Profile, Friends, PostForm, CommentForm, Settings;
 
 before(async () => {
     server = await createServer({
@@ -18,8 +19,10 @@ before(async () => {
     globalThis.document = {body: {dataset: {currentUser: JSON.stringify(viewer)}}};
     globalThis.window = {location: {href: 'http://local/'}};
 
+    Messages = (await server.ssrLoadModule('/pages/XMessagesPage.ts')).default;
     Index = (await server.ssrLoadModule('/pages/XIndexPage.ts')).default;
     Profile = (await server.ssrLoadModule('/pages/XProfilePage.ts')).default;
+    Settings = (await server.ssrLoadModule('/pages/XProfileSettingsPage.ts')).default;
     Friends = (await server.ssrLoadModule('/pages/XFriendsPage.ts')).default;
     PostForm = (await server.ssrLoadModule('/components/XPostForm.ts')).default;
     CommentForm = (await server.ssrLoadModule('/components/XPostCommentForm.ts')).default;
@@ -117,4 +120,83 @@ test('forms dispatch the POST response without a second request', async () => {
     await reply.save();
     assert.deepEqual(calls, [['post', '/posts'], ['post', '/post-comments']]);
     assert.deepEqual(results, [post, comment]);
+});
+
+test('settings keep rejected input and show the reason until the user edits it', async t => {
+    t.mock.method(console, 'error', () => {});
+    const message = '“?” is not allowed. Use only English letters, digits and spaces.';
+    http.defaults.adapter = async config => {
+        if (JSON.parse(config.data).public === 'MYNAME?') {
+            throw new AxiosError('Bad Request', 'ERR_BAD_REQUEST', config, null, {
+                status: 400, data: {message},
+            });
+        }
+        return {status: 204};
+    };
+
+    const page = new Settings();
+    page.onNameInput({target: {value: 'MYNAME?'}});
+    await page.save();
+    assert.ok(page.render().values.includes(message));
+    assert.equal(page._publicName, 'MYNAME?');
+    assert.equal(new Settings()._publicName, viewer.public);
+
+    page.onNameInput({target: {value: 'MYNAME'}});
+    assert.ok(!page.render().values.includes(message));
+    await page.save();
+    assert.equal(page._status, 'saved');
+    assert.equal(new Settings()._publicName, 'MYNAME');
+    page.onNameInput({target: {value: 'Other'}});
+    assert.equal(page._status, 'idle');
+});
+
+test('the saved notice expires 2.5 seconds after the most recent save', async t => {
+    t.mock.timers.enable({apis: ['setTimeout']});
+    http.defaults.adapter = async () => ({status: 204});
+    const page = new Settings();
+
+    await page.save();
+    t.mock.timers.tick(2000);
+    assert.equal(page._status, 'saved');
+    await page.save();
+    t.mock.timers.tick(500);
+    assert.equal(page._status, 'saved');
+    t.mock.timers.tick(2000);
+    assert.equal(page._status, 'idle');
+});
+
+test('settings explain connection failures and allow retrying', async t => {
+    t.mock.method(console, 'error', () => {});
+    http.defaults.adapter = async () => { throw new AxiosError('Network Error', 'ERR_NETWORK'); };
+    const page = new Settings();
+    await page.save();
+    assert.match(page._error, /connection/);
+    assert.equal(page._status, 'idle');
+});
+
+test('chat reconciles the HTTP response with live updates and reconnects', async () => {
+    const message = {id: 1, senderId: 1, recipientId: 2, text: 'Hello', createdAt: new Date().toISOString()};
+    const history = [message];
+    http.defaults.adapter = async config => {
+        if (config.url === '/users/2') return {data: other};
+        if (config.method === 'post') return {status: 201, data: message};
+        assert.equal(config.params.peerId, 2);
+        return {data: [...history]};
+    };
+
+    globalThis.location = new URL('http://local/messages?id=2');
+    const page = new Messages();
+    Object.defineProperty(page, 'shadowRoot', {value: {querySelector: () => null}});
+    Object.defineProperty(page, 'updateComplete', {value: Promise.resolve(true)});
+    await page.refresh();
+    page.draft = 'Hello';
+    await page.send(new Event('submit'));
+    assert.equal(page.draft, '');
+    assert.deepEqual(page.messages.map(m => m.id), [1]);
+    page.onOffline();
+    history.push({...message, id: 2, senderId: 2, recipientId: 1, text: 'Hi'});
+    page.onSync();
+    await setImmediate();
+    assert.equal(page.offline, false);
+    assert.deepEqual(page.messages.map(m => m.id), [1, 2]);
 });

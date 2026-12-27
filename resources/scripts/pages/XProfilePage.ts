@@ -24,18 +24,18 @@ export default class XProfilePage extends XElement {
             border-radius: 5px;
             font-weight: bold;
             cursor: pointer;
-            background: #009432;
-            color: #f7fffa;
-            box-shadow: 0 2px 0 0 #006321;
+            background: var(--primary);
+            color: var(--on-primary);
+            box-shadow: 0 2px 0 0 var(--primary-edge);
             border: none;
-            border-bottom: 1px solid #006321;
+            border-bottom: 1px solid var(--primary-edge);
             transition: all .1s ease;
         }
 
         .new-post:hover {
-            background: #009e35;
-            border-bottom: 1px solid #017d2a;
-            box-shadow: 0 2px 0 0 #017d2a;
+            background: var(--primary-hover);
+            border-bottom: 1px solid var(--primary-edge);
+            box-shadow: 0 2px 0 0 var(--primary-edge);
         }
 
         .new-post:active {
@@ -75,6 +75,10 @@ export default class XProfilePage extends XElement {
             <h3>Profile</h3>
 
             ${this._user !== undefined ? html`<x-profile .user="${this._user}"></x-profile>` : '...'}
+
+            ${this._user && this._user.id !== currentUser().id ? html`
+                <a class="new-post" data-navigate href="/messages?id=${this._user.id}">Message</a>
+            ` : ''}
 
             <div class="posts-header">
                 <h3>Posts</h3>

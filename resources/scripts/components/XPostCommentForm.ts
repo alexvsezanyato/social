@@ -14,6 +14,7 @@ export default class XPostCommentForm extends XElement {
         .input {
             width: 100%;
             border: none;
+            background: transparent;
             outline: none;
             padding: 0;
         }

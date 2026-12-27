@@ -28,7 +28,7 @@ export default class XModal extends XElement {
 
         .window {
             flex: 1 1 100%;
-            background: #fff;
+            background: var(--surface);
             border-radius: 5px;
             max-width: 500px;
             margin: 30px;
@@ -40,7 +40,7 @@ export default class XModal extends XElement {
         }
 
         .header {
-            border-bottom: 1px solid #ddd;
+            border-bottom: 1px solid var(--border);
             display: flex;
             justify-content: space-between;
             align-items: center;

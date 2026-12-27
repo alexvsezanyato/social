@@ -12,11 +12,11 @@ export default class XDropdownItem extends XElement {
         }
 
         :host(:hover) {
-            background-color: #eee;
+            background-color: var(--hover);
         }
 
         .icon {
-            border-right: 1px solid #ddd;
+            border-right: 1px solid var(--border);
             margin: 0;
         }
 

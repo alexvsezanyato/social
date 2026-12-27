@@ -11,6 +11,11 @@ class IndexController
     {
     }
 
+    public function messages(): Response
+    {
+        return new Response($this->view->render('messages'));
+    }
+
     public function index(): Response
     {
         return new Response($this->view->render('index'));

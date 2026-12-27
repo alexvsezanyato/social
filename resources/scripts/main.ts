@@ -30,9 +30,17 @@ import '@/pages/XProfileSettingsPage';
 import '@/pages/XLoginPage';
 import '@/pages/XRegisterPage';
 import '@/pages/XFriendsPage';
+import '@/pages/XMessagesPage';
+import {startEvents} from '@/services/events';
+import {setupTheme} from '@/services/theme';
+import {setupNavigation} from '@/services/navigation';
 
 webawesome.registerIconLibrary('default', {
     resolver: (name) => {
         return `/icons/fontawesome-free/svgs-full/solid/${name}.svg`;
     },
 });
+
+setupTheme();
+setupNavigation();
+startEvents();

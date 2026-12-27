@@ -7,8 +7,8 @@ import User from '@/types/user';
 export default class XProfile extends XElement {
     static styles?: CSSResultGroup = [XElement.styles, css`
         :host {
-            background: #fff;
-            border: 1px solid #ddd;
+            background: var(--surface);
+            border: 1px solid var(--border);
             border-radius: 8px;
             padding: 0;
             margin: 0;
@@ -19,7 +19,7 @@ export default class XProfile extends XElement {
             display: flex;
             padding: 10px;
             list-style-type: none;
-            border-bottom: 1px solid #ddd;
+            border-bottom: 1px solid var(--border);
         }
 
         :host > *:last-of-type {
@@ -27,7 +27,7 @@ export default class XProfile extends XElement {
         }
 
         .title {
-            color: #444;
+            color: var(--muted);
             margin-right: 5px;
         }
     `];

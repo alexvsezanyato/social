@@ -326,3 +326,19 @@ $routes->add('friend.index', new Route(
         'GET',
     ],
 ));
+
+$routes->add('messages', new Route('/messages', [
+    '_controller' => [IndexController::class, 'messages'],
+], methods: ['GET']));
+
+$routes->add('api.messages.index', new Route('/api/messages', [
+    '_controller' => [App\Http\Controllers\Api\MessageController::class, 'index'],
+], methods: ['GET']));
+
+$routes->add('api.messages.create', new Route('/api/messages', [
+    '_controller' => [App\Http\Controllers\Api\MessageController::class, 'create'],
+], methods: ['POST']));
+
+$routes->add('api.events.identity', new Route('/api/events/identity', [
+    '_controller' => [App\Http\Controllers\Api\MessageController::class, 'identity'],
+], methods: ['GET']));

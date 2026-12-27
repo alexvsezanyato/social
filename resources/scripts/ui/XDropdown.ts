@@ -11,15 +11,14 @@ export default class XDropdown extends XElement {
             flex-direction: column;
             border-radius: 5px;
             margin: 4px;
-            background-color: #eee;
-            background: #fff;
+            background: var(--surface);
             border-radius: 5px;
             overflow: hidden;
             box-shadow: 0 2px 20px 5px rgba(0, 0, 0, .35);
         }
 
         ::slotted(*) {
-            border-bottom: 1px solid #ddd;
+            border-bottom: 1px solid var(--border);
         }
 
         ::slotted(*:last-child) {
