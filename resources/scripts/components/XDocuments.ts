@@ -7,44 +7,30 @@ import IDocument from '@/types/document';
 @customElement('x-documents')
 export default class XDocuments extends XElement {
     static styles: CSSResultGroup = [XElement.styles, css`
-        :host > *::after {
-            content: '';
-            display: block;
-            width: calc(100% - 20px);
-            margin: 0 10px;
-            height: 1px;
-            border-bottom: 1px dashed var(--border);
+        :host {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 6px;
         }
 
-        :host > *:last-child::after {
-            content: none;
-        }
-
-        .header {
+        a {
             display: flex;
             align-items: center;
-            height: 33px;
-            padding-left: 10px;
-            padding-right: 10px;
+            max-width: 100%;
+            padding: 0 10px 0 2px;
+            border-radius: 7px;
+            background: var(--page);
+            color: var(--link);
         }
 
-        .item {
-            display: flex;
-            align-items: center;
-            white-space: nowrap;
-            flex-shrink: 1;
-            flex-grow: 1;
+        a:hover {
+            background: var(--hover);
+        }
+
+        span {
             overflow: hidden;
-            padding: 0;
-        }
-
-        .item .link {
-            color: var(--text);
-            text-decoration: none;
-        }
-
-        .item .link:hover {
-            text-decoration: underline;
+            white-space: nowrap;
+            text-overflow: ellipsis;
         }
     `];
 
@@ -52,17 +38,11 @@ export default class XDocuments extends XElement {
     public data: IDocument[];
 
     render() {
-        return html`
-            <div>
-                <div class="header">${this.data.length} document(s)</div>
-            </div>
-
-            ${map(this.data, document => html`<div>
-                <div class="item">
-                    <div class="icon"><x-icon x-name="file"></x-icon></div>
-                    <div class="name"><a class="link" href="/documents/${document.id}/download" download>${document.name}</a></div>
-                </div>
-            </div>`)}
-        `;
+        return map(this.data, file => html`
+            <a href="/documents/${file.id}/download" download title=${file.name}>
+                <x-icon x-name="file"></x-icon>
+                <span>${file.name}</span>
+            </a>
+        `);
     }
 }

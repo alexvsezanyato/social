@@ -9,26 +9,14 @@ export default class XPictures extends XElement {
     static styles: CSSResultGroup = [XElement.styles, css`
         :host {
             display: grid;
-            grid-template-columns: 1fr 1fr 1fr;
-            gap: 5px;
-            padding: 10px;
+            grid-template-columns: repeat(auto-fit, minmax(min(100%, 130px), 1fr));
+            gap: 6px;
         }
 
         .item {
-            cursor: pointer;
-            flex-grow: 1;
-            max-height: 100px;
-            min-height: 30px;
-            min-width: 20%;
-            background-size: contain;
-            border-radius: 5px;
-            min-height: 70px;
-            display: flex;
-            flex-direction: row;
-            justify-content: flex-end;
-            align-items: flex-start;
-            padding: 5px;
-            border: 1px solid var(--border);
+            border-radius: 8px;
+            aspect-ratio: 4 / 3;
+            max-height: 300px;
         }
     `];
 

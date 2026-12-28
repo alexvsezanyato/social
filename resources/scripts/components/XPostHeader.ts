@@ -13,26 +13,49 @@ export default class XPostHeader extends XElement {
         :host {
             display: flex;
             flex-wrap: wrap;
-            justify-content: space-between;
             align-items: center;
+            gap: 10px;
         }
 
-        :host > * {
+        .author {
             display: flex;
             align-items: center;
+            gap: 10px;
+            flex: 1;
+            min-width: 0;
         }
 
-        .user {
-            margin-left: 10px;
+        .avatar {
+            display: grid;
+            place-items: center;
+            flex: 0 0 38px;
+            height: 38px;
+            border-radius: 50%;
+            background: var(--success-bg);
+            color: var(--success);
+            font: bold 16px Arial, sans-serif;
         }
 
-        .user > a {
+        .name {
+            font-size: 14px;
+            font-weight: bold;
+            overflow-wrap: anywhere;
+        }
+
+        .name:hover {
             color: var(--link);
         }
 
         .datetime {
+            margin-top: 3px;
             color: var(--muted);
-            margin-right: 10px;
+            font-size: 12px;
+        }
+
+        x-action-dropdown {
+            align-self: flex-start;
+            margin: -10px -10px 0 0;
+            color: var(--muted);
         }
     `];
 
@@ -43,21 +66,21 @@ export default class XPostHeader extends XElement {
     public readonly: boolean = false;
 
     render() {
+        const {author, createdAt} = this.data;
+        const name = author.public || author.login;
         return html`
-            <div class="user">
-                <a href="/profile/index?id=${this.data.author.id}">${this.data.author.public}</a>
-            </div>
-
-            <div>
-                <div class="datetime"> 
-                    <span class="date">${this.data.createdAt.date} at</span>
-                    <span class="time">${this.data.createdAt.time}</span>
+            <div class="author">
+                <span class="avatar" aria-hidden="true">${name.charAt(0).toUpperCase()}</span>
+                <div>
+                    <a class="name" href="/profile/index?id=${author.id}">${name}</a>
+                    <div class="datetime">${createdAt.date} at ${createdAt.time}</div>
                 </div>
-
-                <x-action-dropdown>
-                    ${!this.readonly ? html`<x-dropdown-item @click="${this.delete}" x-icon="trash" x-text="Delete"></x-dropdown-item>` : ''}
-                </x-action-dropdown>
             </div>
+            ${!this.readonly ? html`
+                <x-action-dropdown>
+                    <x-dropdown-item @click=${this.delete} x-icon="trash" x-text="Delete"></x-dropdown-item>
+                </x-action-dropdown>
+            ` : ''}
             ${this.request.feedback()}
         `;
     }

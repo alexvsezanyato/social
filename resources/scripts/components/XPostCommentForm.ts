@@ -9,10 +9,12 @@ export default class XPostCommentForm extends XElement {
     private readonly request = new RequestState(this);
 
     static styles: CSSResultGroup = [XElement.styles, css`
-        :host {
+        form {
             display: flex;
-            align-items: stretch;
-            flex-wrap: wrap;
+            align-items: center;
+            padding: 4px 4px 4px 13px;
+            background: var(--page);
+            border-radius: 9px;
         }
 
         .input {
@@ -22,6 +24,22 @@ export default class XPostCommentForm extends XElement {
             background: transparent;
             outline: none;
             padding: 0;
+            font: inherit;
+        }
+
+        button {
+            display: grid;
+            place-items: center;
+            border: none;
+            padding: 0;
+            background: transparent;
+            color: var(--success);
+            border-radius: 7px;
+            cursor: pointer;
+        }
+
+        button:hover {
+            background: var(--success-bg);
         }
     `];
 
@@ -30,12 +48,16 @@ export default class XPostCommentForm extends XElement {
 
     render() {
         return html`
-            <div class="author">
-                <x-icon class="icon" x-name="user"></x-icon>
-            </div>
-
-            <input ?readonly=${this.request.pending} name="comment" class="input" type="text" placeholder="Comment">
-            <x-action @click="${this.save}" x-icon="paper-plane"></x-action>
+            <form @submit=${(event: SubmitEvent) => {
+                event.preventDefault();
+                this.save();
+            }}>
+                <input ?readonly=${this.request.pending} name="comment" class="input" type="text"
+                       aria-label="Comment" placeholder="Write a comment…" required>
+                <button type="submit" aria-label="Send comment" ?disabled=${this.request.pending}>
+                    <x-icon x-name="paper-plane"></x-icon>
+                </button>
+            </form>
             ${this.request.feedback()}
         `;
     }

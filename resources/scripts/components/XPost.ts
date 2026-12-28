@@ -10,17 +10,11 @@ export default class XPost extends XElement {
         :host {
             display: flex;
             flex-direction: column;
-            border: 1px solid var(--border);
-            border-radius: 8px;
+            gap: 14px;
+            padding: 16px;
+            border: 1px solid var(--divider);
+            border-radius: 12px;
             background: var(--surface);
-        }
-
-        :host > * {
-            border-bottom: 1px solid var(--border);
-        }
-
-        :host > *:last-child {
-            border-bottom: none;
         }
     `];
 

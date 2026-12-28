@@ -8,17 +8,10 @@ import {currentUser} from '@/states';
 @customElement('x-post-comments')
 export default class XPostComments extends XElement {
     static styles: CSSResultGroup = [XElement.styles, css`
-        :host > *::after {
-            content: '';
-            display: block;
-            width: calc(100% - 20px);
-            margin: 0 10px;
-            height: 1px;
-            border-bottom: 1px dashed var(--border);
-        }
-
-        :host > *:last-child::after {
-            content: none;
+        :host {
+            display: flex;
+            flex-direction: column;
+            gap: 14px;
         }
     `];
 
@@ -26,8 +19,8 @@ export default class XPostComments extends XElement {
     public data: IPostComment[];
 
     render() {
-        return repeat(this.data, comment => comment.id, comment => html`<div>
-            <x-post-comment .data="${comment}" ?x-readonly="${currentUser().id !== comment.author.id}"></x-post-comment>
-        </div>`);
+        return repeat(this.data, comment => comment.id, comment => html`
+            <x-post-comment .data=${comment} ?x-readonly=${currentUser().id !== comment.author.id}></x-post-comment>
+        `);
     }
 }

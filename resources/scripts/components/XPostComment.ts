@@ -10,20 +10,45 @@ export default class XPostComment extends XElement {
     private readonly request = new RequestState(this);
 
     static styles: CSSResultGroup = [XElement.styles, css`
-        .author {
+        :host {
             display: flex;
-            align-items: center;
+            align-items: flex-start;
+            gap: 10px;
+        }
+
+        .avatar {
+            display: grid;
+            place-items: center;
+            flex: 0 0 30px;
+            height: 30px;
+            border-radius: 50%;
+            background: var(--hover);
+            color: var(--muted);
+            font-weight: bold;
+        }
+
+        .comment {
+            flex: 1;
+            min-width: 0;
+            overflow-wrap: anywhere;
+        }
+
+        .name {
+            font-weight: bold;
+        }
+
+        .name:hover {
+            color: var(--link);
         }
 
         .text {
-            padding: 10px;
-            padding-top: 0;
-            font-weight: 400;
+            margin-top: 3px;
+            line-height: 1.5;
+            white-space: pre-wrap;
         }
 
-        .header {
-            display: flex;
-            justify-content: space-between;
+        x-action-dropdown {
+            color: var(--muted);
         }
     `];
 
@@ -34,20 +59,21 @@ export default class XPostComment extends XElement {
     public readonly: boolean = false;
 
     render() {
-        return html`<div class="comment">
-            <div class="header">
-                <div class="author">
-                    <x-icon x-name="user"></x-icon>
-                    <a class="name" href="/profile/index?id=${this.data.author.id}">${this.data.author.public}</a>
-                </div>
-                <x-action-dropdown>
-                    ${!this.readonly ? html`<x-dropdown-item @click="${this.delete}" x-icon="trash" x-text="Delete"></x-dropdown-item>` : ''}
-                </x-action-dropdown>
+        const {author, text} = this.data;
+        const name = author.public || author.login;
+        return html`
+            <span class="avatar" aria-hidden="true">${name.charAt(0).toUpperCase()}</span>
+            <div class="comment">
+                <a class="name" href="/profile/index?id=${author.id}">${name}</a>
+                <div class="text">${text}</div>
+                ${this.request.feedback()}
             </div>
-
-            ${this.request.feedback()}
-            <div class="text">${this.data.text}</div>
-        </div>`;
+            ${!this.readonly ? html`
+                <x-action-dropdown>
+                    <x-dropdown-item @click=${this.delete} x-icon="trash" x-text="Delete"></x-dropdown-item>
+                </x-action-dropdown>
+            ` : ''}
+        `;
     }
 
     public async delete() {
