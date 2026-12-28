@@ -4,7 +4,8 @@ use Symfony\Component\HttpFoundation\Request;
 
 it('restricts messages and event identity to signed-in users', function () {
     expect($this->json('GET', '/api/messages')->getStatusCode())->toBe(401)
-        ->and($this->json('GET', '/api/events/identity')->getStatusCode())->toBe(401);
+        ->and($this->json('GET', '/api/events/identity')->getStatusCode())->toBe(401)
+        ->and($this->json('POST', '/api/events/identity')->getStatusCode())->toBe(401);
 });
 
 it('keeps both sides of a conversation private and validates recipients', function () {
@@ -13,6 +14,7 @@ it('keeps both sides of a conversation private and validates recipients', functi
     }
     $this->login('Alice');
     expect($this->json('GET', '/api/events/identity')->headers->get('X-User-Id'))->toBe('1');
+    expect($this->json('POST', '/api/events/identity')->headers->get('X-User-Id'))->toBe('1');
     foreach ([[1, 'Hi', 400], [2, ' ', 400], [3, str_repeat('x', 2001), 400], [99, 'Hi', 404]] as [$id, $text, $code]) {
         expect($this->json('POST', '/api/messages', ['recipientId' => $id, 'text' => $text])->getStatusCode())->toBe($code);
     }

@@ -1,0 +1,11 @@
+FROM golang:1.26-alpine AS build
+WORKDIR /src
+COPY go.mod *.go ./
+RUN CGO_ENABLED=0 go build -trimpath -o /bot .
+
+FROM alpine:3.23
+RUN mkdir /data && chown 65534:65534 /data
+COPY --from=build /etc/ssl/certs/ca-certificates.crt /etc/ssl/certs/ca-certificates.crt
+COPY --from=build /bot /usr/local/bin/bot
+USER 65534:65534
+ENTRYPOINT ["/usr/local/bin/bot"]

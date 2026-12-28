@@ -9,6 +9,7 @@ services:
     depends_on:
       - php
       - events
+      - bot
     networks:
       - social.network
   php:
@@ -17,6 +18,16 @@ services:
     working_dir: /var/www
     volumes:
       - ./:/var/www
+    networks:
+      - social.network
+  bot:
+    build: ./bot
+    restart: unless-stopped
+    environment:
+      ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
+      ANTHROPIC_MODEL: ${ANTHROPIC_MODEL:-}
+    volumes:
+      - bot-history:/data
     networks:
       - social.network
   events:
@@ -46,4 +57,5 @@ networks:
   social.network:
     driver: bridge
 volumes:
+  bot-history:
   postgresql:

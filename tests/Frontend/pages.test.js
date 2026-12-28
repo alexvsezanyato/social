@@ -280,3 +280,44 @@ test('feed shows the reason for a failed page and clears it after retry', async 
     assert.equal(feed.error, '');
     assert.equal(feed.hasMore, false);
 });
+
+test('bot chat uses its own API, retains failed drafts and sends only the new text', async () => {
+    globalThis.location = new URL('http://local/messages?bot=1');
+    const page = new Messages();
+    Object.defineProperty(page, 'shadowRoot', {value: {querySelector: () => null}});
+    Object.defineProperty(page, 'updateComplete', {value: Promise.resolve(true)});
+    const history = [{role: 'user', text: 'Hi'}, {role: 'assistant', text: 'Hello'}];
+    http.defaults.adapter = async config => {
+        calls.push(config.url);
+        if (config.method === 'get') return {data: {configured: true, messages: []}};
+        assert.deepEqual(JSON.parse(config.data), {text: 'Hi'});
+        if (calls.length === 2) throw new AxiosError('Network Error', 'ERR_NETWORK');
+        return {data: {configured: true, messages: history}};
+    };
+    await page.refresh();
+    page.draft = 'Hi';
+    await page.send(new Event('submit'));
+    assert.match(page.sendError, /connection/);
+    assert.equal(page.draft, 'Hi');
+    await Promise.all([page.send(new Event('submit')), page.send(new Event('submit'))]);
+    assert.equal(page.draft, '');
+    assert.equal(page.sendError, '');
+    assert.deepEqual(page.bot.messages, history);
+    assert.deepEqual(calls, Array(3).fill('/bot/messages'));
+});
+
+test('bot chat blocks sending without a configured key', async () => {
+    globalThis.location = new URL('http://local/messages?bot=1');
+    const page = new Messages();
+    Object.defineProperty(page, 'shadowRoot', {value: {querySelector: () => null}});
+    Object.defineProperty(page, 'updateComplete', {value: Promise.resolve(true)});
+    http.defaults.adapter = async config => {
+        calls.push(config.method);
+        return {data: {configured: false, messages: []}};
+    };
+    await page.refresh();
+    page.draft = 'Hi';
+    await page.send(new Event('submit'));
+    assert.deepEqual(calls, ['get']);
+    assert.equal(page.draft, 'Hi');
+});

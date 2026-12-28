@@ -341,4 +341,4 @@ $routes->add('api.messages.create', new Route('/api/messages', [
 
 $routes->add('api.events.identity', new Route('/api/events/identity', [
     '_controller' => [App\Http\Controllers\Api\MessageController::class, 'identity'],
-], methods: ['GET']));
+], methods: ['GET', 'POST']));
