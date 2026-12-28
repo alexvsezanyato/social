@@ -19,20 +19,29 @@ type Provider interface {
 var errLimited = errors.New("provider rate limit")
 
 type Claude struct {
-	client               *http.Client
-	endpoint, key, model string
+	client                       *http.Client
+	endpoint, key, model, system string
+}
+
+type turn struct {
+	Role    string `json:"role"`
+	Content string `json:"content"`
+}
+
+func turns(history []Message) []turn {
+	result := make([]turn, len(history))
+	for i, m := range history {
+		result[i] = turn{m.Role, m.Text}
+	}
+	return result
 }
 
 func (c Claude) Reply(ctx context.Context, history []Message) (string, error) {
-	type turn struct {
-		Role    string `json:"role"`
-		Content string `json:"content"`
+	payload := map[string]any{"model": c.model, "max_tokens": 1024, "messages": turns(history)}
+	if c.system != "" {
+		payload["system"] = c.system
 	}
-	turns := make([]turn, len(history))
-	for i, m := range history {
-		turns[i] = turn{m.Role, m.Text}
-	}
-	body, err := json.Marshal(map[string]any{"model": c.model, "max_tokens": 1024, "messages": turns})
+	body, err := json.Marshal(payload)
 	if err != nil {
 		return "", err
 	}

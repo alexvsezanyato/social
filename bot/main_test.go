@@ -19,7 +19,7 @@ func call(b *Bot, user, body string) *httptest.ResponseRecorder {
 	r.Header.Set("X-User-Id", user)
 	r.Header.Set("Content-Type", "application/json")
 	w := httptest.NewRecorder()
-	b.ServeHTTP(w, r)
+	(&Catalog{legacyID: "test", bots: map[string]*Bot{"test": b}}).ServeHTTP(w, r)
 	return w
 }
 
@@ -50,7 +50,7 @@ func TestConversation(t *testing.T) {
 		w.Write([]byte(`{"content":[{"type":"text","text":"Hi"},{"type":"thinking","text":"hidden"},{"type":"text","text":"there"}]}`))
 	}))
 	defer upstream.Close()
-	b := &Bot{dir: t.TempDir(), slots: make(chan struct{}, 1), provider: Claude{upstream.Client(), upstream.URL, "test-key", "test-model"}}
+	b := &Bot{dir: t.TempDir(), slots: make(chan struct{}, 1), provider: Claude{upstream.Client(), upstream.URL, "test-key", "test-model", ""}}
 	for _, body := range []string{`{"text":" Hello "}`, `{"text":"Again"}`} {
 		w := call(b, "1", body)
 		if w.Code != 200 || strings.Contains(w.Body.String(), "hidden") || strings.Contains(w.Body.String(), "test-key") {
@@ -112,7 +112,7 @@ func TestProviderErrors(t *testing.T) {
 			w.WriteHeader(code)
 			w.Write([]byte(`{"error":"private"}`))
 		}))
-		c := Claude{s.Client(), s.URL, "test", "model"}
+		c := Claude{s.Client(), s.URL, "test", "model", ""}
 		_, err := c.Reply(context.Background(), nil)
 		s.Close()
 		if err == nil || strings.Contains(err.Error(), "private") || errors.Is(err, errLimited) != (code == 429) {

@@ -281,18 +281,19 @@ test('feed shows the reason for a failed page and clears it after retry', async 
     assert.equal(feed.hasMore, false);
 });
 
-test('bot chat uses its own API, retains failed drafts and sends only the new text', async () => {
-    globalThis.location = new URL('http://local/messages?bot=1');
+test('bot chat retains failed drafts and checks the provider without sending history', async () => {
+    globalThis.location = new URL('http://local/messages?bot=gemma');
     const page = new Messages();
     Object.defineProperty(page, 'shadowRoot', {value: {querySelector: () => null}});
     Object.defineProperty(page, 'updateComplete', {value: Promise.resolve(true)});
     const history = [{role: 'user', text: 'Hi'}, {role: 'assistant', text: 'Hello'}];
     http.defaults.adapter = async config => {
         calls.push(config.url);
-        if (config.method === 'get') return {data: {configured: true, messages: []}};
-        assert.deepEqual(JSON.parse(config.data), {text: 'Hi'});
+        assert.equal(config.params.bot, 'gemma');
+        if (config.method === 'get') return {data: {id: 'gemma', name: 'Gemma', provider: 'ollama', model: 'gemma3:1b', configured: true, messages: []}};
+        assert.deepEqual(JSON.parse(config.data), {text: 'Hi', provider: 'ollama'});
         if (calls.length === 2) throw new AxiosError('Network Error', 'ERR_NETWORK');
-        return {data: {configured: true, messages: history}};
+        return {data: {id: 'gemma', name: 'Gemma', provider: 'ollama', model: 'gemma3:1b', configured: true, messages: history}};
     };
     await page.refresh();
     page.draft = 'Hi';
@@ -307,7 +308,7 @@ test('bot chat uses its own API, retains failed drafts and sends only the new te
 });
 
 test('bot chat blocks sending without a configured key', async () => {
-    globalThis.location = new URL('http://local/messages?bot=1');
+    globalThis.location = new URL('http://local/messages?bot=gemma');
     const page = new Messages();
     Object.defineProperty(page, 'shadowRoot', {value: {querySelector: () => null}});
     Object.defineProperty(page, 'updateComplete', {value: Promise.resolve(true)});
@@ -320,4 +321,21 @@ test('bot chat blocks sending without a configured key', async () => {
     await page.send(new Event('submit'));
     assert.deepEqual(calls, ['get']);
     assert.equal(page.draft, 'Hi');
+});
+
+test('inbox loads named bots independently from personal conversations', async () => {
+    globalThis.location = new URL('http://local/messages');
+    const page = new Messages();
+    const bots = ['gemma', 'claude', 'tutor'].map(id => ({id, name: id, configured: true}));
+    http.defaults.adapter = async config => {
+        assert.equal(config.url, '/bots');
+        return {data: bots};
+    };
+    await page.loadBots();
+    assert.deepEqual(page.bots, bots);
+    page.contacts = [other];
+    http.defaults.adapter = async () => {throw new Error('offline')};
+    await page.loadBots();
+    assert.equal(page.botListError, true);
+    assert.deepEqual(page.contacts, [other]);
 });

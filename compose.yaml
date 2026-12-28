@@ -20,14 +20,28 @@ services:
       - ./:/var/www
     networks:
       - social.network
+  ollama-bridge:
+    profiles: [ollama]
+    image: alpine/socat:latest
+    restart: unless-stopped
+    network_mode: host
+    read_only: true
+    cap_drop: [ALL]
+    command: ["UNIX-LISTEN:/bridge/ollama.sock,fork,unlink-early,mode=0666", "TCP:127.0.0.1:11434"]
+    volumes:
+      - ollama-socket:/bridge
   bot:
     build: ./bot
     restart: unless-stopped
     environment:
+      BOT_PROVIDER: ${BOT_PROVIDER:-anthropic}
+      OLLAMA_BASE_URL: ${OLLAMA_BASE_URL:-unix:///bridge/ollama.sock}
       ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
       ANTHROPIC_MODEL: ${ANTHROPIC_MODEL:-}
     volumes:
+      - ./bot/config:/config:ro
       - bot-history:/data
+      - ollama-socket:/bridge:ro
     networks:
       - social.network
   events:
@@ -58,4 +72,5 @@ networks:
     driver: bridge
 volumes:
   bot-history:
+  ollama-socket:
   postgresql:

@@ -1,4 +1,4 @@
-import {getBotConversation, sendToBot, type BotConversation} from '@/api/bot';
+import {getBots, type BotInfo, getBotConversation, sendToBot, type BotConversation} from '@/api/bot';
 import {apiError} from '@/services/http-client';
 import {css, html} from 'lit';
 import {customElement, state} from 'lit/decorators.js';
@@ -21,6 +21,7 @@ export default class XMessagesPage extends XElement {
         .contact, .heading, form { display: flex; align-items: center; gap: 12px; padding: 12px 14px; }
         .contact, .heading { border-bottom: 1px solid var(--divider); }
         .contact:last-child { border-bottom: none; }
+        .heading { flex-wrap: wrap; overflow-wrap: anywhere; }
         .bot-note { padding: 0 14px; font-size: 12px; line-height: 1.5; }
         .contact:hover { background: var(--hover); }
         .avatar { display: grid; place-items: center; background: var(--success-bg); color: var(--success);
@@ -51,7 +52,9 @@ export default class XMessagesPage extends XElement {
 
     private readonly me = currentUser().id;
     private readonly peerId = Number(new URL(location.href).searchParams.get('id'));
-    private readonly isBot = new URL(location.href).searchParams.get('bot') === '1';
+    private readonly botId = new URL(location.href).searchParams.get('bot');
+    @state() private bots: BotInfo[] = [];
+    @state() private botListError = false;
     @state() private bot?: BotConversation;
     private syncing = false;
     private pending = false;
@@ -71,10 +74,11 @@ export default class XMessagesPage extends XElement {
 
     connectedCallback() {
         super.connectedCallback();
-        if (this.isBot) {
+        if (this.botId) {
             this.refresh();
             return;
         }
+        if (!this.peerId) this.loadBots();
         document.querySelector('header a[href="/messages"]')?.classList.remove('has-messages');
         events.addEventListener('sync', this.onSync);
         events.addEventListener('offline', this.onOffline);
@@ -94,6 +98,15 @@ export default class XMessagesPage extends XElement {
 
     private onOffline = () => { this.offline = true; };
 
+    private async loadBots() {
+        this.botListError = false;
+        try {
+            this.bots = await getBots();
+        } catch {
+            this.botListError = true;
+        }
+    }
+
     private async refresh() {
         if (this.syncing) {
             this.pending = true;
@@ -101,8 +114,8 @@ export default class XMessagesPage extends XElement {
         }
         this.syncing = true;
         try {
-            if (this.isBot) {
-                this.bot = await getBotConversation();
+            if (this.botId) {
+                this.bot = await getBotConversation(this.botId);
                 this.scrollToEnd();
             } else if (this.peerId) {
                 const [peer, page] = await Promise.all([this.peer ?? getUser(this.peerId), getMessages(this.peerId)]);
@@ -162,13 +175,13 @@ export default class XMessagesPage extends XElement {
 
     private async send(event: Event) {
         event.preventDefault();
-        if (this.sending || !this.draft.trim() || (this.isBot && !this.bot?.configured)) return;
+        if (this.sending || !this.draft.trim() || (this.botId && !this.bot?.configured)) return;
         this.sending = true;
         this.sendError = '';
         try {
-            if (this.isBot) {
+            if (this.botId) {
                 this.scrollToEnd();
-                this.bot = await sendToBot(this.draft);
+                this.bot = await sendToBot(this.draft, this.bot);
             } else {
                 this.mergeMessages([await sendMessage(this.peerId, this.draft)]);
             }
@@ -186,21 +199,27 @@ export default class XMessagesPage extends XElement {
     private inbox() {
         const latest = new Map(this.messages.map(m => [m.senderId === this.me ? m.recipientId : m.senderId, m]));
         const query = this.search.trim().toLowerCase();
-        const showBot = 'claude ai assistant bot'.includes(query);
+        const bots = this.bots.filter(bot =>
+            [bot.name, bot.provider, bot.model, 'ai assistant bot'].join(' ').toLowerCase().includes(query));
         const contacts = this.contacts.filter(u => u.id !== this.me &&
             (u.login + ' ' + u.public).toLowerCase().includes(query))
             .sort((a, b) => (latest.get(b.id)?.id ?? 0) - (latest.get(a.id)?.id ?? 0));
         return html`
-            <input type="search" aria-label="Find people" placeholder="Find people"
+            <input type="search" aria-label="Find people or bots" placeholder="Find people or bots"
                 @input=${(e: Event) => this.search = (e.target as HTMLInputElement).value}>
             <div class="panel">
-                ${showBot ? html`
-                    <a class="contact" data-navigate href="/messages?bot=1">
+                ${this.botListError ? html`<p role="alert">Could not load bots. <button @click=${this.loadBots}>Retry</button></p>` : ''}
+                ${repeat(bots, bot => bot.id, bot => html`
+                    <a class="contact" data-navigate href="/messages?bot=${bot.id}">
                         <span class="avatar">AI</span>
-                        <span class="summary"><strong>Claude</strong><small>AI assistant</small></span>
+                        <span class="summary">
+                            <strong>${bot.name}</strong>
+                            <small>${bot.provider === 'ollama' ? 'Ollama' : 'Anthropic'} · ${bot.model}</small>
+                        </span>
+                        ${!bot.configured ? html`<small>Not configured</small>` : ''}
                     </a>
-                ` : ''}
-                ${!contacts.length && !showBot ? html`<p>No people found.</p>` : ''}
+                `)}
+                ${!contacts.length && !bots.length && !this.botListError ? html`<p>No results.</p>` : ''}
                 ${repeat(contacts, u => u.id, u => {
                     const message = latest.get(u.id);
                     return html`<a class="contact" data-navigate href="/messages?id=${u.id}">
@@ -235,16 +254,20 @@ export default class XMessagesPage extends XElement {
     }
 
     private botConversation(bot: BotConversation) {
+        const local = bot.provider === 'ollama';
+        const name = bot.name;
         return html`<div class="panel">
             <div class="heading">
                 <a data-navigate href="/messages" class="back">← All</a>
-                <strong>Claude</strong>
-                <small>AI assistant</small>
+                <strong>${name}</strong>
+                <small>${bot.model}</small>
             </div>
-            <p class="bot-note">Messages in this chat and recent context are sent to Anthropic.</p>
-            <div class="thread" role="log" aria-label="Chat with Claude">
-                ${!bot.configured ? html`<p role="status">Claude is not configured. Ask the administrator to set the API key.</p>` : ''}
-                ${bot.configured && !bot.messages.length && !this.sending ? html`<p>Ask Claude a question.</p>` : ''}
+            <p class="bot-note">${local
+                ? 'This chat runs on the server using Ollama.'
+                : 'Messages in this chat and recent context are sent to Anthropic.'}</p>
+            <div class="thread" role="log" aria-label="Chat with ${name}">
+                ${!bot.configured ? html`<p role="status">${name} is not configured. Ask the administrator to set the API key.</p>` : ''}
+                ${bot.configured && !bot.messages.length && !this.sending ? html`<p>Ask a question.</p>` : ''}
                 ${bot.messages.map(m => html`
                     <article class=${m.role === 'user' ? 'mine' : ''}>
                         <div>${m.text}</div>
@@ -252,7 +275,7 @@ export default class XMessagesPage extends XElement {
                     </article>`)}
                 ${this.sending ? html`
                     <article class="mine"><div>${this.draft}</div></article>
-                    <p role="status">Claude is typing…</p>
+                    <p role="status">${name} is typing…</p>
                 ` : ''}
             </div>
             ${bot.configured ? this.composer() : ''}
@@ -263,7 +286,7 @@ export default class XMessagesPage extends XElement {
         return html`
             <form @submit=${this.send}>
                 <textarea rows="2" maxlength="2000" aria-label="Message" placeholder="Write a message"
-                    .value=${live(this.isBot && this.sending ? '' : this.draft)} ?disabled=${this.sending}
+                    .value=${live(this.botId && this.sending ? '' : this.draft)} ?disabled=${this.sending}
                     @input=${(e: Event) => this.draft = (e.target as HTMLTextAreaElement).value}
                     @keydown=${(e: KeyboardEvent) => {
                         if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) this.send(e);
@@ -279,7 +302,7 @@ export default class XMessagesPage extends XElement {
             ${this.offline ? html`<p>Live updates disconnected. Reconnecting…</p>` : ''}
             ${this.error ? html`<p role="alert">${this.error} <button @click=${this.refresh}>Retry</button></p>` : ''}
             ${this.loading ? html`<p>Loading…</p>`
-                : this.isBot ? (this.bot ? this.botConversation(this.bot) : '')
+                : this.botId ? (this.bot ? this.botConversation(this.bot) : '')
                 : this.peerId ? (this.peer ? this.conversation(this.peer) : '') : this.inbox()}`;
     }
 }

@@ -7,5 +7,6 @@ FROM alpine:3.23
 RUN mkdir /data && chown 65534:65534 /data
 COPY --from=build /etc/ssl/certs/ca-certificates.crt /etc/ssl/certs/ca-certificates.crt
 COPY --from=build /bot /usr/local/bin/bot
+COPY config/bots.json /config/bots.json
 USER 65534:65534
 ENTRYPOINT ["/usr/local/bin/bot"]

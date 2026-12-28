@@ -1,0 +1,4 @@
+[
+  {"id": "gemma", "name": "Gemma", "provider": "ollama", "model": "gemma3:1b"},
+  {"id": "claude", "name": "Claude", "provider": "anthropic"}
+]
