@@ -200,3 +200,83 @@ test('chat reconciles the HTTP response with live updates and reconnects', async
     assert.equal(page.offline, false);
     assert.deepEqual(page.messages.map(m => m.id), [1, 2]);
 });
+
+test('auth forms show the rejection, block duplicate submissions and redirect only on success', async t => {
+    const BrowserFormData = globalThis.FormData;
+    t.after(() => {
+        globalThis.FormData = BrowserFormData;
+        window.location.href = 'http://local/';
+    });
+    globalThis.FormData = class extends Map {
+        constructor(form) { super(Object.entries(form)); }
+    };
+    for (const [name, endpoint, target] of [
+        ['Login', '/auth/login', '/'],
+        ['Register', '/auth/register', '/auth/login?registered=1'],
+    ]) {
+        const Page = (await server.ssrLoadModule('/pages/X' + name + 'Page.ts')).default;
+        const page = new Page();
+        window.location.href = 'http://local' + endpoint;
+        const fields = {login: 'Alice', password: 'test'};
+        const event = {currentTarget: fields, preventDefault() {}};
+        let attempts = 0;
+        http.defaults.adapter = async config => {
+            attempts++;
+            assert.equal(config.url, endpoint);
+            assert.deepEqual(JSON.parse(config.data), fields);
+            if (attempts === 1) throw new AxiosError('Bad Request', 'ERR_BAD_REQUEST', config, null,
+                {status: 400, data: {message: 'Please correct the form.'}});
+            return {status: 204};
+        };
+        const pending = page.submit(event);
+        assert.equal(page.pending, true);
+        await Promise.all([pending, page.submit(event)]);
+        assert.equal(attempts, 1);
+        assert.equal(page.pending, false);
+        assert.ok(page.render().values.includes('Please correct the form.'));
+        assert.equal(window.location.href, 'http://local' + endpoint);
+        await page.submit(event);
+        assert.equal(window.location.href, target);
+    }
+});
+
+test('API errors explain session expiry, size limits and outages without exposing server details', async () => {
+    const {apiError} = await server.ssrLoadModule('/services/http-client.ts');
+    for (const [status, text] of [[401, /log in/], [403, /permission/], [404, /found/],
+        [413, /too large/], [429, /wait/], [500, /try again later/], [400, /fallback/]]) {
+        const error = new AxiosError('Failed', '', {}, null,
+            {status, data: status === 500 ? {message: 'sensitive detail'} : ''});
+        assert.match(apiError(error, 'fallback'), text);
+    }
+    assert.match(apiError(new AxiosError('timeout', 'ECONNABORTED'), 'fallback'), /timed out/);
+});
+
+test('failed comments retain drafts, display the reason and allow retry', async () => {
+    const reply = new CommentForm();
+    const input = {value: 'Draft'};
+    Object.defineProperty(reply, 'shadowRoot', {value: {querySelector: () => input}});
+    let created = 0;
+    reply.addEventListener('post-comment:created', () => created++);
+    http.defaults.adapter = async () => { throw new AxiosError('Network Error', 'ERR_NETWORK'); };
+    await reply.save();
+    assert.equal(created, 0);
+    assert.equal(input.value, 'Draft');
+    assert.match(reply.request.error, /connection/);
+    http.defaults.adapter = async () => ({data: {id: 1, text: 'Draft'}});
+    await Promise.all([reply.save(), reply.save()]);
+    assert.equal(created, 1);
+    assert.equal(reply.request.error, '');
+    assert.equal(input.value, '');
+});
+
+test('feed shows the reason for a failed page and clears it after retry', async () => {
+    const {feed} = new Index();
+    http.defaults.adapter = async () => { throw new AxiosError('Network Error', 'ERR_NETWORK'); };
+    await feed.loadMore();
+    assert.match(feed.error, /connection/);
+    assert.equal(feed.hasMore, true);
+    http.defaults.adapter = async () => ({data: []});
+    await feed.loadMore();
+    assert.equal(feed.error, '');
+    assert.equal(feed.hasMore, false);
+});

@@ -7,13 +7,32 @@ const pages = new Map([
 ]);
 
 export function setupNavigation() {
-    const header = document.querySelector('header');
+    const sidebar = document.querySelector<HTMLElement>('#sidebar');
     const main = document.querySelector('main');
-    if (!header || !main || !pages.has(location.pathname)) return;
+    if (!sidebar || !main || !pages.has(location.pathname)) return;
+
+    const compact = window.matchMedia('(max-width: 760px)');
+    function adjustSidebar() {
+        if (compact.matches) sidebar.popover = 'auto';
+        else sidebar.removeAttribute('popover');
+    }
+    adjustSidebar();
+    compact.addEventListener('change', adjustSidebar);
 
     let current = location.pathname + location.search;
 
+    const links = sidebar.querySelectorAll<HTMLAnchorElement>('a[href]');
+    function updateMenu() {
+        for (const link of links) {
+            if (link.pathname === location.pathname) link.setAttribute('aria-current', 'page');
+            else link.removeAttribute('aria-current');
+        }
+    }
+
+    updateMenu();
+
     function showPage() {
+        if (sidebar.matches(':popover-open')) sidebar.hidePopover();
         const path = location.pathname + location.search;
         if (path === current) return;
 
@@ -21,6 +40,7 @@ export function setupNavigation() {
         if (!page) return;
 
         current = path;
+        updateMenu();
         document.title = page.title;
         main.replaceChildren(document.createElement(page.tag));
         main.focus({preventScroll: true});
@@ -31,15 +51,15 @@ export function setupNavigation() {
             || event.shiftKey || event.altKey || !(event.target instanceof Element)) return;
 
         const link = event.composedPath().find(node => node instanceof HTMLAnchorElement);
-        if (!(link instanceof HTMLAnchorElement) || (!header.contains(link) && !link.hasAttribute('data-navigate'))) return;
+        if (!(link instanceof HTMLAnchorElement) || (!sidebar.contains(link) && !link.hasAttribute('data-navigate'))) return;
         if (link.target || link.hasAttribute('download') || link.hash
             || link.origin !== location.origin || !pages.has(link.pathname)) return;
 
         event.preventDefault();
         if (link.href !== location.href) {
             history.pushState(null, '', link.href);
-            showPage();
         }
+        showPage();
         window.scrollTo(0, 0);
     });
 

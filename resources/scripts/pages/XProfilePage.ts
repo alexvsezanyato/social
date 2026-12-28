@@ -1,3 +1,4 @@
+import RequestState from '@/services/request-state';
 import XElement from '@/ui/XElement';
 import {CSSResultGroup, css, html} from 'lit';
 import {customElement, state} from 'lit/decorators.js';
@@ -12,6 +13,8 @@ import {currentUser} from '@/states';
 
 @customElement('x-profile-page')
 export default class XProfilePage extends XElement {
+    private readonly request = new RequestState(this);
+
     static styles: CSSResultGroup = [XElement.styles, css`
         .posts-header {
             display: flex;
@@ -58,9 +61,7 @@ export default class XProfilePage extends XElement {
         if (this.authorId === currentUser().id) {
             this._user = currentUser();
         } else {
-            getUser(this.authorId).then(user => {
-                this._user = user;
-            });
+            this.loadUser();
         }
 
         this.addEventListener('post:created', (e: CustomEvent<PostData>) => {
@@ -70,11 +71,17 @@ export default class XProfilePage extends XElement {
         });
     }
 
+    private loadUser() {
+        return this.request.run(() => getUser(this.authorId), 'Could not load this profile.', user => {
+            this._user = user;
+        });
+    }
+
     render() {
         return html`
             <h3>Profile</h3>
 
-            ${this._user !== undefined ? html`<x-profile .user="${this._user}"></x-profile>` : '...'}
+            ${this._user !== undefined ? html`<x-profile .user="${this._user}"></x-profile>` : this.request.feedback(this.loadUser)}
 
             ${this._user && this._user.id !== currentUser().id ? html`
                 <a class="new-post" data-navigate href="/messages?id=${this._user.id}">Message</a>
@@ -88,7 +95,8 @@ export default class XProfilePage extends XElement {
             <x-posts
                 .posts=${this.feed.posts}
                 .hasMore=${this.feed.hasMore && !this.feed.loading}
-                .failed=${this.feed.failed}
+                .error=${this.feed.error}
+                .loading=${this.feed.loading}
                 @posts:more=${this.feed.loadMore}
                 @post:deleted=${this.feed.remove}
             ></x-posts>

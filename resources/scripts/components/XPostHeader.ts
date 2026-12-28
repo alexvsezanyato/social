@@ -1,3 +1,4 @@
+import RequestState from '@/services/request-state';
 import {CSSResultGroup, css, html} from 'lit';
 import {customElement, property} from 'lit/decorators.js';
 import PostData from '@/types/post.d';
@@ -6,9 +7,12 @@ import XElement from '@/ui/XElement';
 
 @customElement('x-post-header')
 export default class XPostHeader extends XElement {
+    private readonly request = new RequestState(this);
+
     static styles: CSSResultGroup = [XElement.styles, css`
         :host {
             display: flex;
+            flex-wrap: wrap;
             justify-content: space-between;
             align-items: center;
         }
@@ -54,16 +58,17 @@ export default class XPostHeader extends XElement {
                     ${!this.readonly ? html`<x-dropdown-item @click="${this.delete}" x-icon="trash" x-text="Delete"></x-dropdown-item>` : ''}
                 </x-action-dropdown>
             </div>
+            ${this.request.feedback()}
         `;
     }
 
     public async delete() {
-        await deletePost(this.data.id);
-
-        this.dispatchEvent(new CustomEvent('post:deleted', {
-            bubbles: true,
-            composed: true,
-            detail: this.data,
-        }));
+        await this.request.run(() => deletePost(this.data.id), 'Could not delete this post.', () => {
+            this.dispatchEvent(new CustomEvent('post:deleted', {
+                bubbles: true,
+                composed: true,
+                detail: this.data,
+            }));
+        });
     }
 }

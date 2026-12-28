@@ -1,3 +1,4 @@
+import RequestState from '@/services/request-state';
 import XElement from '@/ui/XElement';
 import {CSSResultGroup, css, html} from 'lit';
 import {customElement, property} from 'lit/decorators.js';
@@ -6,6 +7,8 @@ import {deletePostComment} from '@/api/post-comment';
 
 @customElement('x-post-comment')
 export default class XPostComment extends XElement {
+    private readonly request = new RequestState(this);
+
     static styles: CSSResultGroup = [XElement.styles, css`
         .author {
             display: flex;
@@ -42,17 +45,18 @@ export default class XPostComment extends XElement {
                 </x-action-dropdown>
             </div>
 
+            ${this.request.feedback()}
             <div class="text">${this.data.text}</div>
         </div>`;
     }
 
     public async delete() {
-        await deletePostComment(this.data.id);
-
-        this.dispatchEvent(new CustomEvent('post-comment:deleted', {
-            bubbles: true,
-            composed: true,
-            detail: this.data,
-        }));
+        await this.request.run(() => deletePostComment(this.data.id), 'Could not delete this comment.', () => {
+            this.dispatchEvent(new CustomEvent('post-comment:deleted', {
+                bubbles: true,
+                composed: true,
+                detail: this.data,
+            }));
+        });
     }
 }

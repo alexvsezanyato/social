@@ -1,3 +1,4 @@
+import RequestState from '@/services/request-state';
 import XElement from '@/ui/XElement';
 import {html, css, CSSResultGroup} from 'lit';
 import {customElement, property} from 'lit/decorators.js';
@@ -7,6 +8,8 @@ import {createPost} from '@/api/post';
 
 @customElement('x-post-form')
 export default class XPostForm extends XElement {
+    private readonly request = new RequestState(this);
+
     static styles: CSSResultGroup = [XElement.styles, css`
         :host > * {
             border-bottom: 1px solid var(--border);
@@ -112,7 +115,7 @@ export default class XPostForm extends XElement {
             </div>
 
             <div>
-                <textarea name="text"></textarea>
+                <textarea ?readonly=${this.request.pending} name="text"></textarea>
 
                 ${this.pictures.length !== 0 ? html`<div>
                     <div class="pictures">
@@ -137,6 +140,7 @@ export default class XPostForm extends XElement {
                 </div>` : ''}
             </div>
 
+            ${this.request.feedback()}
             <x-action @click="${this.send}" x-text="Post" x-align="center" class="submit"></x-action>
         `;
     }
@@ -161,17 +165,17 @@ export default class XPostForm extends XElement {
     }
 
     public async send() {
-        const post = await createPost({
+        await this.request.run(() => createPost({
             text: this.textElement.value,
             documents: this.documents,
             pictures: this.pictures,
+        }), 'Could not publish your post.', post => {
+            this.dispatchEvent(new CustomEvent<PostData>('post:created', {
+                bubbles: true,
+                composed: true,
+                detail: post,
+            }));
         });
-
-        this.dispatchEvent(new CustomEvent<PostData>('post:created', {
-            bubbles: true,
-            composed: true,
-            detail: post,
-        }));
     }
 
     public clean() {

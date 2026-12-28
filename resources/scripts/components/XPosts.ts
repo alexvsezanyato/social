@@ -22,16 +22,22 @@ export default class XPosts extends XElement {
     hasMore = false;
 
     @property({type: Boolean})
-    failed = false;
+    loading = false;
+
+    @property({attribute: false})
+    error = '';
 
     render() {
         return html`
             ${repeat(this.posts, post => post.id, post => html`
                 <x-post .data=${post} ?x-readonly=${currentUser().id !== post.author.id}></x-post>
             `)}
+            ${this.error ? html`<div role="alert" class="request-error">${this.error}</div>` : ''}
+            ${this.loading ? html`<span role="status">Loading posts…</span>` : ''}
+            ${!this.loading && !this.error && !this.posts.length ? 'No posts yet.' : ''}
             ${this.hasMore ? html`
                 <x-block>
-                    <x-action @click=${this.more} x-text="${this.failed ? 'Retry' : 'More'}"></x-action>
+                    <x-action @click=${this.more} x-text="${this.error ? 'Retry' : 'More'}"></x-action>
                 </x-block>
             ` : ''}
         `;

@@ -1,5 +1,5 @@
 import XElement from '@/ui/XElement';
-import {isAxiosError} from 'axios';
+import {apiError} from '@/services/http-client';
 import {CSSResultGroup, css, html} from 'lit';
 import {customElement, state} from 'lit/decorators.js';
 import {patchUser} from '@/api/user';
@@ -257,15 +257,7 @@ export default class XProfileSettingsPage extends XElement {
             }, 2500);
         } catch (error) {
             this._status = 'idle';
-            this._error = 'Could not save your settings. Please try again.';
-            if (isAxiosError(error)) {
-                const response = error.response;
-                if (!response) {
-                    this._error = 'Could not reach the server. Check your connection and try again.';
-                } else if (response.status < 500 && typeof response.data?.message === 'string') {
-                    this._error = response.data.message;
-                }
-            }
+            this._error = apiError(error, 'Could not save your settings. Please try again.');
         }
     }
 }

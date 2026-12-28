@@ -34,5 +34,5 @@ it('uses the verified identity consistently when the session is stale', function
     expect(json_decode($response->getContent(), true)['login'])->toBe('Bob');
 
     $request = Request::create('/api/users/0', cookies: ['pid' => 'invalid']);
-    expect($this->send($request)->getStatusCode())->toBe(307);
+    expect($this->send($request)->getStatusCode())->toBe(401);
 });

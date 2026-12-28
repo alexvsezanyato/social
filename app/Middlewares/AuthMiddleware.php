@@ -2,6 +2,7 @@
 
 namespace App\Middlewares;
 
+use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use App\Services\UserService;
@@ -20,7 +21,8 @@ class AuthMiddleware implements MiddlewareInterface
         $isAuthenticationRoute = in_array('auth', $tags, true);
         $isAuthenticated = $this->userService->isAuthenticated();
 
-        if (!$isAuthenticated && in_array($request->getPathInfo(), ['/api/events/identity', '/api/messages'], true)) {
+        $api = str_starts_with($request->getPathInfo(), '/api/');
+        if (!$isAuthenticated && !$isAuthenticationRoute && $api) {
             return new Response(status: Response::HTTP_UNAUTHORIZED);
         }
 
@@ -31,6 +33,10 @@ class AuthMiddleware implements MiddlewareInterface
         }
 
         if ($isAuthenticated && $isAuthenticationRoute) {
+            if ($api) {
+                return new JsonResponse(['message' => 'You are already signed in. Reload the page.'], 409);
+            }
+
             return new Response(status: Response::HTTP_TEMPORARY_REDIRECT, headers: [
                 'location' => '/',
             ]);

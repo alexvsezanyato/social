@@ -16,7 +16,8 @@ export default class XIndexPage extends XElement {
             <x-posts
                 .posts=${this.feed.posts}
                 .hasMore=${this.feed.hasMore && !this.feed.loading}
-                .failed=${this.feed.failed}
+                .error=${this.feed.error}
+                .loading=${this.feed.loading}
                 @posts:more=${this.feed.loadMore}
                 @post:deleted=${this.feed.remove}
             ></x-posts>

@@ -26,14 +26,18 @@ class PostController
         $documents = $request->files->all('documents');
         $pictures = $request->files->all('pictures');
 
-        if ($text === '' || mb_strlen($text) > 2000 || count($pictures) > 9 || count($documents) > 9) {
-            return new Response(status: Response::HTTP_BAD_REQUEST);
+        if ($text === '' || mb_strlen($text) > 2000) {
+            return new JsonResponse(['message' => 'Enter a post of up to 2000 characters.'], 400);
+        }
+
+        if (count($pictures) > 9 || count($documents) > 9) {
+            return new JsonResponse(['message' => 'Attach up to 9 pictures and 9 documents.'], 400);
         }
 
         foreach ([$documents, $pictures] as $files) {
             foreach ($files as $file) {
                 if (!$file instanceof UploadedFile || !$file->isValid()) {
-                    return new Response(status: Response::HTTP_BAD_REQUEST);
+                    return new JsonResponse(['message' => 'A file could not be uploaded. Check its size and try again.'], 400);
                 }
             }
         }

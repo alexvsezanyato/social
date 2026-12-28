@@ -27,7 +27,7 @@ class PostCommentController
         $data = $request->toArray();
         $text = $data['text'] ?? null;
         if (!is_string($text) || $text === '' || mb_strlen($text) > 2000) {
-            return new Response(status: Response::HTTP_BAD_REQUEST);
+            return new JsonResponse(['message' => 'Enter a comment of up to 2000 characters.'], 400);
         }
 
         $post = $this->postRepository->find((int) ($data['postId'] ?? 0));

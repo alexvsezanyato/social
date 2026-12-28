@@ -1,3 +1,4 @@
+import {apiError} from '@/services/http-client';
 import {css, html} from 'lit';
 import {customElement, state} from 'lit/decorators.js';
 import {repeat} from 'lit/directives/repeat.js';
@@ -109,8 +110,8 @@ export default class XMessagesPage extends XElement {
                 [this.contacts, this.messages] = await Promise.all([getUsers(), getMessages()]);
             }
             this.error = '';
-        } catch {
-            this.error = 'Could not load messages.';
+        } catch (error) {
+            this.error = apiError(error, 'Could not load messages.');
         } finally {
             this.loading = false;
             this.syncing = false;
@@ -140,8 +141,8 @@ export default class XMessagesPage extends XElement {
             this.error = '';
             this.mergeMessages(page);
             this.older = page.length === 50;
-        } catch {
-            this.error = 'Could not load older messages.';
+        } catch (error) {
+            this.error = apiError(error, 'Could not load older messages.');
         } finally {
             this.loadingOlder = false;
         }
@@ -156,8 +157,8 @@ export default class XMessagesPage extends XElement {
             this.mergeMessages([await sendMessage(this.peerId, this.draft)]);
             this.draft = '';
             this.scrollToEnd();
-        } catch {
-            this.sendError = 'Could not send your message. Please try again.';
+        } catch (error) {
+            this.sendError = apiError(error, 'Could not send your message. Please try again.');
         } finally {
             this.sending = false;
             await this.updateComplete;

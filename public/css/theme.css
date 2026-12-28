@@ -1,7 +1,6 @@
 :root {
     --page: #11151b;
     --surface: #1c232d;
-    --raised: #252e3b;
     --field: #141a22;
     --hover: #303c4c;
     --border: #364151;
@@ -25,14 +24,13 @@
 :root[data-theme="light"] {
     --page: #f7f7f7;
     --surface: #fff;
-    --raised: #eee;
     --field: #fff;
     --hover: #e6e6e6;
     --border: #ddd;
     --divider: #eee;
-    --text: #111;
-    --muted: #505b55;
-    --placeholder: #727272;
+    --text: #000;
+    --muted: #444;
+    --placeholder: #888;
     --link: #0652dd;
     --focus: #2763bd;
     --error: #ad1a24;
@@ -43,7 +41,7 @@
     --primary-hover: #009e35;
     --primary-edge: #006321;
     --on-primary: #f7fffa;
-    --shadow: rgb(0 0 0 / 9%);
+    --shadow: rgb(0 0 0 / 8%);
 }
 
 html, body {
@@ -86,4 +84,9 @@ body > .theme-toggle {
 
 body.auth {
     margin: 0;
+}
+
+:root[data-theme="light"] body.auth {
+    --page: #fff;
+    --shadow: #e3e3e3;
 }

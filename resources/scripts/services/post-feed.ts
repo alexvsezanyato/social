@@ -1,3 +1,4 @@
+import {apiError} from './http-client';
 import type {ReactiveControllerHost} from 'lit';
 import type Post from '@/types/post';
 
@@ -11,7 +12,7 @@ export default class PostFeed {
     posts: Post[] = [];
     hasMore = true;
     loading = false;
-    failed = false;
+    error = '';
 
     constructor(host: ReactiveControllerHost, loadPage: LoadPage) {
         this.host = host;
@@ -29,15 +30,15 @@ export default class PostFeed {
         if (this.loading || !this.hasMore) return;
 
         this.loading = true;
-        this.failed = false;
+        this.error = '';
         this.host.requestUpdate();
         try {
             const page = await this.loadPage(this.posts, this.pageSize);
             const existing = new Set(this.posts.map(post => post.id));
             this.posts = [...this.posts, ...page.filter(post => !existing.has(post.id))];
             this.hasMore = page.length === this.pageSize;
-        } catch {
-            this.failed = true;
+        } catch (error) {
+            this.error = apiError(error, 'Could not load posts.');
         } finally {
             this.loading = false;
             this.host.requestUpdate();

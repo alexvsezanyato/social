@@ -18,12 +18,33 @@ export default class XActionDropdown extends XElement {
         }
     `];
 
+    private readonly onDocumentClick = (event: MouseEvent) => {
+        if (!event.composedPath().includes(this)) this.closeMenu();
+    };
+
+    private toggleMenu() {
+        if (!this.dropdown.hidden) return this.closeMenu();
+
+        this.dropdown.show();
+        document.addEventListener('click', this.onDocumentClick, true);
+    }
+
+    private closeMenu() {
+        this.dropdown?.hide();
+        document.removeEventListener('click', this.onDocumentClick, true);
+    }
+
+    disconnectedCallback() {
+        this.closeMenu();
+        super.disconnectedCallback();
+    }
+
     render() {
         return html`
-            <x-action @click="${() => this.dropdown.toggle()}" x-icon="caret-down"></x-action>
+            <x-action @click=${this.toggleMenu} x-icon="caret-down"></x-action>
 
             <x-dropdown class="items" hidden>
-                <x-dropdown-item @click="${() => this.dropdown.toggle()}" x-icon="caret-left" x-text="Back"></x-dropdown-item>
+                <x-dropdown-item @click=${this.closeMenu} x-icon="caret-left" x-text="Back"></x-dropdown-item>
                 <slot></slot>
             </x-dropdown>
         `;
