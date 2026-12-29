@@ -14,13 +14,13 @@ export default class XPostHeader extends XElement {
             display: flex;
             flex-wrap: wrap;
             align-items: center;
-            gap: 10px;
+            gap: 8px;
         }
 
         .author {
             display: flex;
             align-items: center;
-            gap: 10px;
+            gap: 8px;
             flex: 1;
             min-width: 0;
         }
@@ -28,16 +28,15 @@ export default class XPostHeader extends XElement {
         .avatar {
             display: grid;
             place-items: center;
-            flex: 0 0 38px;
-            height: 38px;
+            flex: 0 0 32px;
+            height: 32px;
             border-radius: 50%;
             background: var(--success-bg);
             color: var(--success);
-            font: bold 16px Arial, sans-serif;
+            font-weight: 600;
         }
 
         .name {
-            font-size: 14px;
             font-weight: bold;
             overflow-wrap: anywhere;
         }
@@ -47,14 +46,14 @@ export default class XPostHeader extends XElement {
         }
 
         .datetime {
-            margin-top: 3px;
+            margin-top: 2px;
             color: var(--muted);
             font-size: 12px;
         }
 
         x-action-dropdown {
             align-self: flex-start;
-            margin: -10px -10px 0 0;
+            margin: -4px -4px 0 0;
             color: var(--muted);
         }
     `];

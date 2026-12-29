@@ -31,7 +31,7 @@ class UserController
             return new Response(status: Response::HTTP_NOT_FOUND);
         }
 
-        return new JsonResponse(UserSerializer::serialize($user));
+        return new JsonResponse(UserSerializer::profile($user));
     }
 
     public function patch(Request $request, int $id = 0): Response
@@ -43,25 +43,41 @@ class UserController
             ], Response::HTTP_FORBIDDEN);
         }
 
-        $public = $request->toArray()['public'] ?? null;
-        if (!is_string($public) || $public === '') {
-            return new JsonResponse(['message' => 'Enter a public name.'], Response::HTTP_BAD_REQUEST);
+        $data = $request->toArray();
+        $limits = ['public' => 20, 'city' => 80, 'occupation' => 100, 'interests' => 200, 'bio' => 300];
+        $changes = array_intersect_key($data, $limits);
+        if (!$changes) {
+            return new JsonResponse(['message' => 'No profile fields supplied.'], Response::HTTP_BAD_REQUEST);
         }
 
-        $length = mb_strlen($public);
-        if ($length < 3 || $length > 20) {
-            return new JsonResponse([
-                'message' => 'Public name must be 3 to 20 characters long.',
-            ], Response::HTTP_BAD_REQUEST);
+        foreach ($changes as $field => $value) {
+            if (!is_string($value) || str_contains($value, "\0")) {
+                return new JsonResponse(['message' => 'Invalid profile text.'], Response::HTTP_BAD_REQUEST);
+            }
+            $value = trim($value);
+            $length = mb_strlen($value);
+            if ($field === 'public') {
+                if ($length < 3 || $length > $limits[$field]) {
+                    return new JsonResponse([
+                        'message' => 'Public name must be 3 to 20 characters long.',
+                    ], Response::HTTP_BAD_REQUEST);
+                }
+                if (preg_match('/[^a-zA-Z0-9 ]/u', $value, $invalid)) {
+                    return new JsonResponse([
+                        'message' => "“{$invalid[0]}” is not allowed. Use only English letters, digits and spaces.",
+                    ], Response::HTTP_BAD_REQUEST);
+                }
+            } elseif ($length > $limits[$field]) {
+                return new JsonResponse([
+                    'message' => ucfirst($field)." must be at most {$limits[$field]} characters long.",
+                ], Response::HTTP_BAD_REQUEST);
+            }
+            $changes[$field] = $value;
         }
 
-        if (preg_match('/[^a-zA-Z0-9 ]/u', $public, $invalid)) {
-            return new JsonResponse([
-                'message' => "“{$invalid[0]}” is not allowed. Use only English letters, digits and spaces.",
-            ], Response::HTTP_BAD_REQUEST);
+        foreach ($changes as $field => $value) {
+            $user->$field = $value;
         }
-
-        $user->public = $public;
         $this->entityManager->flush();
 
         return new Response(status: Response::HTTP_NO_CONTENT);

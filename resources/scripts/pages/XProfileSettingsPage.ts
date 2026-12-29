@@ -5,104 +5,55 @@ import {customElement, state} from 'lit/decorators.js';
 import {patchUser} from '@/api/user';
 import {currentUser} from '@/states';
 
+const fields = [
+    {key: 'public', label: 'Public name', limit: 20, placeholder: 'Alex Smith', hint: 'You need a public name to post or comment.'},
+    {key: 'city', label: 'City', limit: 80, placeholder: 'Novosibirsk', hint: ''},
+    {key: 'occupation', label: 'Occupation', limit: 100, placeholder: 'Software developer', hint: ''},
+    {key: 'interests', label: 'Interests', limit: 200, placeholder: 'Cycling, jazz, photography', hint: 'Separate interests with commas.'},
+    {key: 'bio', label: 'About me', limit: 300, placeholder: 'Tell people a little about yourself…', hint: 'Up to 300 characters. Profile details are visible in friend suggestions.'},
+] as const;
+
 @customElement('x-profile-settings-page')
 export default class XProfileSettingsPage extends XElement {
     static styles?: CSSResultGroup = [XElement.styles, css`
-        .sets .group {
-            overflow: hidden;
-            border: 1px solid var(--border);
-            border-radius: 8px;
-            margin-bottom: 20px;
-            background: var(--surface);
-        }
+        x-blocks { margin-bottom: 20px; }
+        x-block { overflow: hidden; }
 
-        .sets .group-item {
-            border-top: 1px solid var(--border);
-            padding-top: 5px;
-            padding-bottom: 5px;
-        }
-
-        .sets .group-item:first-of-type {
-            border-top: none;
-            padding-top: 0;
-        }
-
-        .sets .group-item:last-of-type {
-            padding-bottom: 0;
-        }
-
-        .sets .group-item > * {
-            padding: 10px;
-        }
-
-        .sets .title {
-            margin-top: 20px;
-        }
-
-        .sets .set-desc {
+        .set-desc {
             padding: 10px 0;
-            margin: 0px 10px;
+            margin: 0 10px;
             border-top: 1px dashed var(--border);
             color: var(--muted);
         }
 
-        .sets .input {
-            padding: 0;
-            user-select: none;
+        .input {
             display: flex;
-            flex-direction: row;
-            justify-content: center;
+            flex-direction: column;
+            padding: 10px;
+            gap: 6px;
             cursor: text;
             transition: background .08s ease;
         }
 
-        .sets .input a {
-            display: block; 
-            padding: 10px;
-        }
-
-        .sets .input > * {
-            padding: 10px;
-        }
-
-        .sets .input:hover {
-            background: var(--hover);
-        }
-
-        .sets .input input {
-            font-family: 'Times New Roman', Arial, 'Courier New';
-            background: rgba(0, 0, 0, .0);
+        .input > span { font-weight: 600; }
+        .input:hover { background: var(--hover); }
+        input, textarea {
+            width: 100%;
+            min-width: 0;
+            padding: 0;
             border: none;
-            flex-grow: 1;
-            outline: none;
-            cursor: text;
-            padding-top: 0;
-            padding-bottom: 0;
-            margin: auto;
+            background: transparent;
+            font: inherit;
         }
-
-        .sets .input .set-name {
-            color: var(--text);
-            padding-right: 0;
+        textarea {
+            resize: none;
+            field-sizing: content;
+            line-height: 20px;
+            min-height: 1lh;
+            max-height: 5lh;
+            overflow-y: auto;
         }
-
-        .sets .input a {
-            color: var(--error);
-            text-decoration: none;
-        }
-
-        .sets .input a:hover {
-            background: rgba(231, 76, 60, .1);
-        }
-
-        .sets .error {
-            color: var(--error);
-            padding-top: 0;
-        }
-
-        .sets .error:empty {
-            display: none;
-        }
+        .error { color: var(--error); }
 
         .save-actions {
             display: flex;
@@ -178,9 +129,6 @@ export default class XProfileSettingsPage extends XElement {
     `];
 
     @state()
-    private _publicName = currentUser().public;
-
-    @state()
     private _error = '';
 
     @state()
@@ -188,15 +136,33 @@ export default class XProfileSettingsPage extends XElement {
 
     private _savedTimer?: ReturnType<typeof setTimeout>;
 
+    private readonly bioObserver = CSS.supports('field-sizing', 'content')
+        ? null : new ResizeObserver(() => this.resizeBio());
+
+    private resizeBio() {
+        const field = this.shadowRoot.querySelector('textarea');
+        if (!field) return;
+        field.style.height = 'auto';
+        field.style.height = `${field.scrollHeight}px`;
+    }
+
+    protected updated() {
+        if (!this.bioObserver) return;
+        const field = this.shadowRoot.querySelector('textarea');
+        if (field) this.bioObserver.observe(field);
+        this.resizeBio();
+    }
+
     disconnectedCallback() {
+        this.bioObserver?.disconnect();
         clearTimeout(this._savedTimer);
         if (this._status === 'saved') this._status = 'idle';
         super.disconnectedCallback();
     }
 
-    private onNameInput(event: Event) {
+    private onInput(event: Event) {
+        if (this.bioObserver && event.target instanceof HTMLTextAreaElement) this.resizeBio();
         clearTimeout(this._savedTimer);
-        this._publicName = (event.target as HTMLInputElement).value;
         this._error = '';
         this._status = 'idle';
     }
@@ -206,24 +172,27 @@ export default class XProfileSettingsPage extends XElement {
         return html`
             <h3>Profile settings</h3>
 
-            <div class="sets">
-                <div class="group">
-                    <div class="group-item">
-                        <label class="input">
-                            <div class="set-name">Public name: </div>
-                            <input
-                                .value=${this._publicName}
-                                @input=${this.onNameInput}
-                                ?disabled=${saving}
-                                aria-describedby="public-name-error"
-                            >
-                        </label>
-                        <div class="error" id="public-name-error" role="alert">${this._error}</div>
-                        <div class="set-desc">You need a public name to post or comment.</div>
-                    </div>
-                </div>
+            <form class="sets" @input=${this.onInput} @submit=${this.save}>
+                <x-blocks>
+                    ${fields.map(({key, label, limit, placeholder, hint}) => html`
+                        <x-block>
+                            <label class="input">
+                                <span>${label}</span>
+                                ${key === 'bio' ? html`
+                                    <textarea name=${key} placeholder=${placeholder} rows="1" maxlength=${limit} ?disabled=${saving}
+                                        .value=${currentUser()[key]}></textarea>
+                                ` : html`
+                                    <input name=${key} placeholder=${placeholder} maxlength=${limit} ?disabled=${saving}
+                                        .value=${currentUser()[key]}>
+                                `}
+                            </label>
+                            ${hint ? html`<div class="set-desc">${hint}</div>` : ''}
+                        </x-block>
+                    `)}
+                </x-blocks>
+                ${this._error ? html`<p class="error" role="alert">${this._error}</p>` : ''}
                 <div class="save-actions">
-                    <button class="apply" @click=${this.save} ?disabled=${saving}>
+                    <button type="submit" class="apply" ?disabled=${saving}>
                         ${saving ? 'Saving…' : 'Apply'}
                     </button>
                     <span role="status">
@@ -236,21 +205,29 @@ export default class XProfileSettingsPage extends XElement {
                         </span>
                     </span>
                 </div>
-            </div>
+            </form>
         `;
     }
 
-    async save() {
+    async save(event: SubmitEvent) {
+        event.preventDefault();
         if (this._status === 'saving') return;
 
         clearTimeout(this._savedTimer);
         this._error = '';
         this._status = 'saving';
         const user = currentUser();
-        const name = this._publicName;
+        const form = new FormData(event.currentTarget as HTMLFormElement);
+        const changes: Partial<Record<typeof fields[number]['key'], string>> = {};
+        for (const {key} of fields) {
+            const value = String(form.get(key) ?? '').trim();
+            if (value !== user[key]) changes[key] = value;
+        }
         try {
-            await patchUser(user.id, {public: name});
-            user.public = name;
+            if (Object.keys(changes).length) {
+                await patchUser(user.id, changes);
+                Object.assign(user, changes);
+            }
             this._status = 'saved';
             this._savedTimer = setTimeout(() => {
                 this._status = 'idle';

@@ -35,7 +35,7 @@ class AppExtension extends AbstractExtension implements GlobalsInterface
 
         return [
             'globals' => [
-                'user' => $user ? UserSerializer::serialize($user) : null,
+                'user' => $user ? UserSerializer::profile($user) : null,
             ],
         ];
     }

@@ -41,6 +41,18 @@ class User
     )]
     public string $public = '';
 
+    #[ORM\Column(length: 80, options: ['default' => ''])]
+    public string $city = '';
+
+    #[ORM\Column(length: 100, options: ['default' => ''])]
+    public string $occupation = '';
+
+    #[ORM\Column(length: 200, options: ['default' => ''])]
+    public string $interests = '';
+
+    #[ORM\Column(length: 300, options: ['default' => ''])]
+    public string $bio = '';
+
     #[ORM\OneToMany(
         targetEntity: Post::class,
         mappedBy: 'author',

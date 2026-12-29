@@ -180,6 +180,10 @@ main > * {
     max-width: 100%;
 }
 
+main:has(> x-messages-page[data-chat]) {
+    height: 100dvh;
+}
+
 header .has-messages::after {
     content: '';
     display: inline-block;

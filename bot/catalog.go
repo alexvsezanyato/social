@@ -100,6 +100,16 @@ func (c *Catalog) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		json.NewEncoder(w).Encode(c.list)
 		return
 	}
+	if r.URL.Path == "/api/bot/conversations" {
+		key := r.URL.Query().Get("bot")
+		b := c.bots[key]
+		if b == nil {
+			fail(w, 404, "Bot not found.")
+			return
+		}
+		b.dialogs(w, r, id)
+		return
+	}
 	if r.URL.Path != "/api/bot/messages" {
 		fail(w, 404, "Not found.")
 		return

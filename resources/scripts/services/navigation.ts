@@ -6,6 +6,11 @@ const pages = new Map([
     ['/profile/settings', {tag: 'x-profile-settings-page', title: 'Profile settings'}],
 ]);
 
+export function navigate(path: string) {
+    history.pushState(null, '', path);
+    window.dispatchEvent(new Event('navigate'));
+}
+
 export function setupNavigation() {
     const sidebar = document.querySelector<HTMLElement>('#sidebar');
     const main = document.querySelector('main');
@@ -57,11 +62,11 @@ export function setupNavigation() {
 
         event.preventDefault();
         if (link.href !== location.href) {
-            history.pushState(null, '', link.href);
+            navigate(link.href);
         }
-        showPage();
         window.scrollTo(0, 0);
     });
 
+    window.addEventListener('navigate', showPage);
     window.addEventListener('popstate', showPage);
 }

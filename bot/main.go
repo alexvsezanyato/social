@@ -10,7 +10,6 @@ import (
 	"net/http"
 	"os"
 	"path/filepath"
-	"strconv"
 	"strings"
 	"sync"
 	"time"
@@ -68,24 +67,29 @@ func (b *Bot) conversation(w http.ResponseWriter, r *http.Request, id uint64) {
 			return
 		}
 	}
-	// Preserve both original file names. New histories are scoped by provider and bot.
-	prefix := b.Kind + "_" + b.ID + "_"
-	if b.Kind == "ollama" && b.ID == "gemma" {
-		prefix = "ollama-"
+	key := r.URL.Query().Get("conversation")
+	if key == "" {
+		key = "legacy"
 	}
-	if b.Kind == "anthropic" && b.ID == "claude" {
-		prefix = ""
-	}
-	path := filepath.Join(b.dir, prefix+strconv.FormatUint(id, 10)+".json")
-	messages := []Message{}
-	data, err := os.ReadFile(path)
-	if err == nil {
-		err = json.Unmarshal(data, &messages)
-	}
-	if err != nil && !errors.Is(err, os.ErrNotExist) {
-		fail(w, 500, "Could not load conversation.")
+	dialog, err := b.readDialog(id, key)
+	if errors.Is(err, os.ErrNotExist) && key == "legacy" && !r.URL.Query().Has("conversation") {
+		if r.Method == http.MethodPost {
+			keys, listErr := b.dialogKeys(id)
+			if listErr != nil {
+				dialogError(w, listErr)
+				return
+			}
+			if len(keys) >= dialogLimit {
+				fail(w, 409, "Conversation limit reached.")
+				return
+			}
+		}
+		dialog = Conversation{ID: key, Title: b.Name, Messages: []Message{}}
+	} else if err != nil {
+		dialogError(w, err)
 		return
 	}
+	messages := dialog.Messages
 	if r.Method == http.MethodPost {
 		kind, _, _ := mime.ParseMediaType(r.Header.Get("Content-Type"))
 		if kind != "application/json" {
@@ -130,25 +134,30 @@ func (b *Bot) conversation(w http.ResponseWriter, r *http.Request, id uint64) {
 		}
 		messages = append(messages, Message{"assistant", reply, time.Now().UTC()})
 		messages = messages[max(0, len(messages)-100):]
-		if err = save(path, messages); err != nil {
+		dialog.Messages = messages
+		dialog.UpdatedAt = time.Now().UTC()
+		err = save(b.conversationPath(id, key), dialog)
+		if err != nil {
 			fail(w, 500, "Could not save conversation.")
 			return
 		}
 	}
 	json.NewEncoder(w).Encode(struct {
 		BotInfo
-		Messages []Message `json:"messages"`
-	}{b.BotInfo, messages})
+		Messages       []Message `json:"messages"`
+		ConversationID string    `json:"conversationId,omitempty"`
+		Title          string    `json:"title,omitempty"`
+	}{b.BotInfo, messages, dialog.ID, dialog.Title})
 }
 
 // Replace the entire conversation atomically so readers never see a partial turn.
-func save(path string, messages []Message) error {
+func save(path string, value any) error {
 	f, err := os.CreateTemp(filepath.Dir(path), ".conversation-*")
 	if err != nil {
 		return err
 	}
 	defer os.Remove(f.Name())
-	err = json.NewEncoder(f).Encode(messages)
+	err = json.NewEncoder(f).Encode(value)
 	closeErr := f.Close()
 	if err != nil {
 		return err

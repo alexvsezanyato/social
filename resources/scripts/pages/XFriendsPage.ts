@@ -1,6 +1,6 @@
 import RequestState from '@/services/request-state';
 import XElement from '@/ui/XElement';
-import {html} from 'lit';
+import {css, html} from 'lit';
 import {customElement, state} from 'lit/decorators.js';
 import {repeat} from 'lit/directives/repeat.js';
 import User from '@/types/user';
@@ -9,6 +9,20 @@ import {currentUser} from '@/states';
 
 @customElement('x-friends-page')
 export default class XFriendsPage extends XElement {
+    static styles = [XElement.styles, css`
+        .empty {
+            margin: 0;
+            color: var(--muted);
+        }
+
+        .suggestions { margin-top: 26px; }
+        .empty + .suggestions {
+            margin-top: 20px;
+            padding-top: 18px;
+            border-top: 1px dashed var(--border);
+        }
+    `];
+
     private readonly request = new RequestState(this);
 
     @state()
@@ -46,7 +60,9 @@ export default class XFriendsPage extends XElement {
         return html`
             <h3>Friends</h3>
             ${this.request.feedback(this.load)}
-            ${!this.request.pending && !this.request.error && !this._friends.length ? 'No friends yet.' : ''}
+            ${!this.request.pending && !this.request.error && !this._friends.length ? html`
+                <p class="empty">No friends yet.</p>
+            ` : ''}
             ${this._friends.length ? html`
                 <x-blocks>
                     ${repeat(this._friends, user => user.id, user => html`
@@ -56,7 +72,7 @@ export default class XFriendsPage extends XElement {
             `: ''}
 
             ${this._suggestedFriends.length ? html`
-                <h3>Suggestions</h3>
+                <h3 class="suggestions">Suggestions</h3>
                 <x-blocks>
                     ${repeat(this._suggestedFriends, user => user.id, user => html`
                         <x-friend .user="${currentUser()}" .friend="${user}"></x-friend>

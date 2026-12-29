@@ -18,7 +18,6 @@ export default class XProfile extends XElement {
         :host > * {
             display: flex;
             padding: 10px;
-            list-style-type: none;
             border-bottom: 1px solid var(--border);
         }
 
@@ -26,7 +25,10 @@ export default class XProfile extends XElement {
             border-bottom: none;
         }
 
+        .value { min-width: 0; white-space: pre-wrap; overflow-wrap: anywhere; }
+
         .title {
+            flex-shrink: 0;
             color: var(--muted);
             margin-right: 5px;
         }
@@ -50,6 +52,17 @@ export default class XProfile extends XElement {
                     <div class="title">Age: </div>
                     <div class="value">${this.user.age}</div>
                 </div>
+                ${[
+                    ['City', this.user.city],
+                    ['Occupation', this.user.occupation],
+                    ['Interests', this.user.interests],
+                    ['About me', this.user.bio],
+                ].map(([label, value]) => value ? html`
+                    <div>
+                        <div class="title">${label}:</div>
+                        <div class="value">${value}</div>
+                    </div>
+                ` : '')}
             `;
         }
     }

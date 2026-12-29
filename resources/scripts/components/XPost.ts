@@ -10,12 +10,13 @@ export default class XPost extends XElement {
         :host {
             display: flex;
             flex-direction: column;
-            gap: 14px;
-            padding: 16px;
+            padding: 10px;
             border: 1px solid var(--divider);
-            border-radius: 12px;
+            border-radius: 8px;
             background: var(--surface);
         }
+
+        x-post-comments { margin-top: 14px; }
     `];
 
     @property({attribute: 'x-readonly', type: Boolean})

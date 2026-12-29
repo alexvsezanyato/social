@@ -9,12 +9,12 @@ export default class XPostContent extends XElement {
         :host {
             display: flex;
             flex-direction: column;
-            gap: 12px;
+            padding-block: 10px;
+            gap: 10px;
         }
 
         .text {
-            font-size: 14px;
-            line-height: 1.55;
+            line-height: 1.35;
             white-space: pre-wrap;
             overflow-wrap: anywhere;
         }
@@ -24,9 +24,10 @@ export default class XPostContent extends XElement {
     public data: PostData;
 
     render() {
-        const {text, pictures, documents} = this.data;
+        const {pictures, documents} = this.data;
+        const text = this.data.text.replace(/^(?:[^\S\n]*\n)+|(?:\r?\n[^\S\n]*)+$/g, '');
         return html`
-            <div class="text">${text}</div>
+            ${text ? html`<div class="text">${text}</div>` : ''}
             ${pictures.length ? html`<x-pictures .data=${pictures}></x-pictures>` : ''}
             ${documents.length ? html`<x-documents .data=${documents}></x-documents>` : ''}
         `;
