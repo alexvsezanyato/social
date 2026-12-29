@@ -1,21 +1,14 @@
-import XElement from '@/ui/XElement';
+import XBlock from '@/ui/XBlock';
 import {CSSResultGroup, css, html} from 'lit';
 import {customElement, property} from 'lit/decorators.js';
 import User from '@/types/user';
 
 @customElement('x-profile')
-export default class XProfile extends XElement {
-    static styles?: CSSResultGroup = [XElement.styles, css`
-        :host {
-            background: var(--surface);
-            border: 1px solid var(--border);
-            border-radius: var(--card-radius);
-            padding: 0;
-            margin: 0;
-        }
-
+export default class XProfile extends XBlock {
+    static styles?: CSSResultGroup = [XBlock.styles, css`
         :host > * {
             display: flex;
+            gap: var(--item-gap);
             padding: var(--card-padding);
             border-bottom: 1px solid var(--divider);
         }
@@ -29,7 +22,6 @@ export default class XProfile extends XElement {
         .title {
             flex-shrink: 0;
             color: var(--muted);
-            margin-right: 5px;
         }
     `];
 

@@ -5,17 +5,27 @@
     --heading-gap: 14px;
     --card-gap: 10px;
     --card-padding: 10px;
+    --compact-gap: 4px;
     --item-gap: 8px;
     --card-radius: 8px;
     --control-radius: 5px;
     --avatar-size: 32px;
     --action-height: 32px;
-    --modal-bar-height: 34px;
+    --compact-height: 25px;
+    --large-action: 36px;
+    --icon-size: 16px;
+    --field-line: 20px;
+    --modal-bar-height: calc(var(--compact-height) + 2 * var(--compact-gap) + 1px);
+    --press-time: 100ms;
+    --hover-time: 150ms;
+    --feedback-time: 200ms;
+    --medium: 500;
     --page-width: 500px;
     --page-padding: 15px;
     --text-size: 13px;
     --caption-size: 12px;
     --heading-size: 16px;
+    --menu-overlay: rgb(0 0 0 / 45%);
     --overlay: rgb(0 0 0 / 60%);
 
     --page: #11151b;
@@ -76,8 +86,9 @@ html, body {
 .theme-toggle {
     display: inline-grid;
     place-items: center;
-    width: 32px;
-    height: 32px;
+    width: var(--action-height);
+    height: var(--action-height);
+    transition: background-color var(--hover-time);
     border-radius: 50%;
     border: 1px solid var(--border);
     background: var(--surface);
@@ -113,4 +124,12 @@ body.auth {
 :root[data-theme="light"] body.auth {
     --page: #fff;
     --shadow: #e3e3e3;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    :root {
+        --press-time: 0s;
+        --hover-time: 0s;
+        --feedback-time: 0s;
+    }
 }

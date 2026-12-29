@@ -2,18 +2,15 @@ import {CSSResultGroup, css, html} from 'lit';
 import {customElement, property} from 'lit/decorators.js';
 import PostData from '@/types/post.d';
 import PostCommentData from '@/types/post-comment.d';
-import XElement from '@/ui/XElement';
+import XBlock from '@/ui/XBlock';
 
 @customElement('x-post')
-export default class XPost extends XElement {
-    static styles: CSSResultGroup = [XElement.styles, css`
+export default class XPost extends XBlock {
+    static styles: CSSResultGroup = [XBlock.styles, css`
         :host {
             display: flex;
             flex-direction: column;
             padding: var(--card-padding);
-            border: 1px solid var(--border);
-            border-radius: var(--card-radius);
-            background: var(--surface);
         }
 
         x-post-comments { margin-top: var(--heading-gap); }

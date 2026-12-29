@@ -16,26 +16,26 @@ const fields = [
 @customElement('x-profile-settings-page')
 export default class XProfileSettingsPage extends XElement {
     static styles?: CSSResultGroup = [XElement.styles, css`
-        x-blocks { margin-bottom: var(--section-gap); }
         x-block { overflow: hidden; }
 
         .set-desc {
             padding: var(--card-padding) 0;
             margin: 0 var(--card-padding);
-            border-top: 1px dashed var(--border);
+            border-top: 1px dashed var(--divider);
             color: var(--muted);
+            font-size: var(--caption-size);
         }
 
         .input {
             display: flex;
             flex-direction: column;
             padding: var(--card-padding);
-            gap: 6px;
+            gap: var(--compact-gap);
             cursor: text;
-            transition: background .08s ease;
+            transition: background-color var(--hover-time) ease;
         }
 
-        .input > span { font-weight: 600; }
+        .input > span { font-weight: var(--medium); }
         .input:hover, .input:focus-within { background: var(--hover); }
         input, textarea {
             width: 100%;
@@ -45,20 +45,12 @@ export default class XProfileSettingsPage extends XElement {
             background: transparent;
             font: inherit;
         }
-        textarea {
-            resize: none;
-            field-sizing: content;
-            line-height: 20px;
-            min-height: 1lh;
-            max-height: 5lh;
-            overflow-y: auto;
-        }
-        .error { color: var(--error); }
+        .error { color: var(--error); margin: 0; }
 
         .save-actions {
             display: flex;
             align-items: center;
-            gap: var(--card-gap);
+            gap: var(--item-gap);
         }
 
         .saved {
@@ -68,37 +60,25 @@ export default class XProfileSettingsPage extends XElement {
             padding: 0 var(--card-padding);
             border-radius: var(--control-radius);
             font-weight: bold;
-        }
-
-        .saved svg {
-            background: var(--primary);
-            color: var(--on-primary);
-        }
-
-        .saved svg {
-            border-radius: 50%;
-        }
-
-        .saved {
-            gap: 6px;
+            gap: var(--compact-gap);
             background: var(--success-bg);
             color: var(--success);
             visibility: hidden;
             opacity: 0;
             transform: translateY(4px);
-            transition: opacity 200ms ease, transform 200ms ease, visibility 200ms;
+            transition: opacity var(--feedback-time) ease, transform var(--feedback-time) ease, visibility var(--feedback-time);
+        }
+
+        .saved svg {
+            background: var(--primary);
+            color: var(--on-primary);
+            border-radius: 50%;
         }
 
         .saved[aria-hidden="false"] {
             visibility: visible;
             opacity: 1;
             transform: translateY(0);
-        }
-
-        @media (prefers-reduced-motion: reduce) {
-            .saved {
-                transition: none;
-            }
         }
     `];
 
@@ -115,9 +95,7 @@ export default class XProfileSettingsPage extends XElement {
 
     private resizeBio() {
         const field = this.shadowRoot.querySelector('textarea');
-        if (!field) return;
-        field.style.height = 'auto';
-        field.style.height = `${field.scrollHeight}px`;
+        if (field) this.fitTextarea(field);
     }
 
     protected updated() {
@@ -146,14 +124,14 @@ export default class XProfileSettingsPage extends XElement {
         return html`
             <h3>Profile settings</h3>
 
-            <form @input=${this.onInput} @submit=${this.save}>
+            <form class="sections" @input=${this.onInput} @submit=${this.save}>
                 <x-blocks>
                     ${fields.map(({key, label, limit, placeholder, hint}) => html`
                         <x-block>
                             <label class="input">
                                 <span>${label}</span>
                                 ${key === 'bio' ? html`
-                                    <textarea name=${key} placeholder=${placeholder} rows="1" maxlength=${limit} ?disabled=${saving}
+                                    <textarea class="autogrow" name=${key} placeholder=${placeholder} rows="1" maxlength=${limit} ?disabled=${saving}
                                         .value=${currentUser()[key]}></textarea>
                                 ` : html`
                                     <input name=${key} placeholder=${placeholder} maxlength=${limit} ?disabled=${saving}

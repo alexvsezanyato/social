@@ -2,11 +2,9 @@ import '@awesome.me/webawesome/dist/components/icon/icon.js';
 import * as webawesome from '@awesome.me/webawesome/dist/webawesome.js';
 
 import '@/ui/XIcon';
-import '@/ui/XAction';
+import '@/ui/XAvatar';
 import '@/ui/XActionDropdown';
-import '@/ui/XActions';
 import '@/ui/XDropdown';
-import '@/ui/XDropdownItem';
 import '@/ui/XBlock';
 import '@/ui/XBlocks';
 

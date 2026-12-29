@@ -12,9 +12,10 @@ export default class XPostCommentForm extends XElement {
         form {
             display: flex;
             align-items: center;
-            padding: 4px 4px 4px 13px;
+            padding: var(--compact-gap);
+            padding-left: var(--card-padding);
             background: var(--page);
-            border-radius: var(--card-radius);
+            border-radius: var(--control-radius);
         }
 
         .input {
@@ -27,20 +28,9 @@ export default class XPostCommentForm extends XElement {
             font: inherit;
         }
 
-        button {
-            display: grid;
-            place-items: center;
-            border: none;
-            padding: 0;
-            background: transparent;
-            color: var(--success);
-            border-radius: var(--control-radius);
-            cursor: pointer;
-        }
-
-        button:hover {
-            background: var(--success-bg);
-        }
+        form:has(.input:focus) { box-shadow: inset 0 0 0 1px var(--muted); }
+        .icon-action { color: var(--success); }
+        .icon-action:enabled:hover { background: var(--success-bg); }
     `];
 
     @property({attribute: false})
@@ -54,7 +44,7 @@ export default class XPostCommentForm extends XElement {
             }}>
                 <input ?readonly=${this.request.pending} name="comment" class="input" type="text"
                        aria-label="Comment" placeholder="Write a comment…" required>
-                <button type="submit" aria-label="Send comment" ?disabled=${this.request.pending}>
+                <button class="icon-action" type="submit" aria-label="Send comment" ?disabled=${this.request.pending}>
                     <x-icon x-name="paper-plane"></x-icon>
                 </button>
             </form>

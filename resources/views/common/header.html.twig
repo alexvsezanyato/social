@@ -5,7 +5,7 @@
     <nav id="sidebar" aria-label="Main navigation">
         <div class="account">
             {% if authenticated() %}
-                <span class="avatar" aria-hidden="true">{{ globals.user.login|slice(0, 1)|upper }}</span>
+                <x-avatar aria-hidden="true" name="{{ globals.user.login }}"></x-avatar>
                 <strong class="username">{{ globals.user.login }}</strong>
             {% endif %}
             {{ include('/common/theme-toggle.html.twig') }}

@@ -1,20 +1,12 @@
-import XElement from '@/ui/XElement';
-import {css, CSSResultGroup, html} from 'lit';
+import XBlocks from '@/ui/XBlocks';
+import {html} from 'lit';
 import {customElement, property} from 'lit/decorators.js';
 import {repeat} from 'lit/directives/repeat.js';
 import PostData from '@/types/post.d';
 import {currentUser} from '@/states';
 
 @customElement('x-posts')
-export default class XPosts extends XElement {
-    static styles?: CSSResultGroup = [XElement.styles, css`
-        :host {
-            display: flex;
-            flex-direction: column;
-            gap: var(--card-gap);
-        }
-    `];
-
+export default class XPosts extends XBlocks {
     @property({attribute: false})
     posts: PostData[] = [];
 
@@ -34,11 +26,11 @@ export default class XPosts extends XElement {
             `)}
             ${this.error ? html`<div role="alert" class="request-error">${this.error}</div>` : ''}
             ${this.loading ? html`<span role="status">Loading posts…</span>` : ''}
-            ${!this.loading && !this.error && !this.posts.length ? 'No posts yet.' : ''}
+            ${!this.loading && !this.error && !this.posts.length ? html`<p class="empty">No posts yet.</p>` : ''}
             ${this.hasMore ? html`
-                <x-block>
-                    <x-action @click=${this.more} x-text="${this.error ? 'Retry' : 'More'}"></x-action>
-                </x-block>
+                <button type="button" class=${this.error ? 'text-action' : 'panel-action'} @click=${this.more}>
+                    ${this.error ? 'Retry' : 'More'}
+                </button>
             ` : ''}
         `;
     }

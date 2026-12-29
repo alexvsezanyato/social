@@ -14,6 +14,24 @@ export default class XElement extends LitElement {
             display: block;
         }
 
+        .sections {
+            display: grid;
+            grid-template-columns: minmax(0, 1fr);
+            gap: var(--section-gap);
+        }
+
+        .sections > section:has(> .empty) + section { position: relative; }
+        .sections > section:has(> .empty) + section::before {
+            content: '';
+            position: absolute;
+            inset-inline: 0;
+            top: calc(var(--section-gap) / -2);
+            border-top: 1px dashed var(--divider);
+        }
+
+        strong, .name { font-weight: var(--medium); }
+        .empty { margin: 0; color: var(--muted); }
+
         h3 {
             font-size: var(--heading-size);
             line-height: 1.25;
@@ -32,26 +50,31 @@ export default class XElement extends LitElement {
 
         button, input, textarea { font: inherit; }
 
+        .primary-action, .panel-action, .icon-action, .text-action, .menu-action {
+            border: none;
+            padding: 0;
+            color: inherit;
+            background: transparent;
+            cursor: pointer;
+            transition: background-color var(--hover-time), color var(--hover-time);
+        }
+
         .primary-action, .panel-action {
             display: inline-flex;
             align-items: center;
             justify-content: center;
             min-height: var(--action-height);
             padding: 0 var(--card-padding);
-            border: none;
             border-radius: var(--control-radius);
             background: var(--primary);
             color: var(--on-primary);
             font-weight: bold;
-            cursor: pointer;
-            transition: background-color .1s ease, transform .1s ease, box-shadow .1s ease;
         }
 
         .panel-action {
             padding-inline: 16px;
             background: var(--success-bg);
             color: var(--success);
-            transition: background-color .15s ease, color .15s ease;
         }
         .panel-action:enabled:hover {
             background: var(--primary);
@@ -62,15 +85,53 @@ export default class XElement extends LitElement {
             color: var(--on-primary);
         }
 
-        .primary-action { box-shadow: 0 3px 0 var(--primary-edge); }
+        .primary-action {
+            box-shadow: 0 3px 0 var(--primary-edge);
+            transition: background-color var(--hover-time), transform var(--press-time), box-shadow var(--press-time);
+        }
         .primary-action:not(:disabled):hover { background: var(--primary-hover); }
         .primary-action:not(:disabled):active {
             transform: translateY(3px);
             box-shadow: none;
         }
-        .primary-action:disabled, .panel-action:disabled { opacity: .55; cursor: wait; }
-        @media (prefers-reduced-motion: reduce) {
-            .primary-action, .panel-action { transition: none; }
+        button:disabled { opacity: .55; cursor: default; }
+
+        .icon-action {
+            display: inline-grid;
+            place-items: center;
+            flex: none;
+            width: var(--size, var(--action-height));
+            height: var(--size, var(--action-height));
+            border-radius: var(--control-radius);
+        }
+        .icon-action:enabled:hover, .menu-action:enabled:hover { background: var(--hover); }
+        .icon-action.accent { background: var(--success-bg); color: var(--success); }
+        .icon-action.accent:enabled:hover { background: var(--primary); color: var(--on-primary); }
+        .danger { color: var(--muted); }
+        .danger:enabled:hover, .danger:focus-visible { color: var(--error); }
+        .compact { --size: var(--compact-height); min-height: var(--compact-height); }
+        .icon-action.large { --size: var(--large-action); }
+
+        .menu-action:focus-visible { outline-offset: -2px; }
+        .menu-action {
+            display: flex;
+            align-items: center;
+            width: 100%;
+            gap: var(--item-gap);
+            padding-inline: var(--item-gap);
+            min-height: var(--action-height);
+            font-weight: var(--medium);
+        }
+        .text-action { color: var(--link); text-decoration: underline; }
+        .text-action:enabled:hover { text-decoration: none; }
+
+        textarea.autogrow {
+            resize: none;
+            field-sizing: content;
+            line-height: var(--field-line);
+            min-height: 1lh;
+            max-height: 5lh;
+            overflow-y: auto;
         }
 
         input, textarea {
@@ -106,22 +167,21 @@ export default class XElement extends LitElement {
             overflow-wrap: anywhere;
         }
 
-        .request-error button {
-            color: var(--link);
-            background: none;
-            border: none;
-            cursor: pointer;
-            text-decoration: underline;
-        }
-
         a {
             text-decoration: none;
             color: var(--text);
         }
     `;
     
+    protected fitTextarea(field: HTMLTextAreaElement) {
+        if (CSS.supports('field-sizing', 'content')) return;
+        field.style.height = 'auto';
+        field.style.height = `${field.scrollHeight}px`;
+    }
+
     public toggle() {
-        this.hidden = !this.hidden;
+        if (this.hidden) this.show();
+        else this.hide();
     }
 
     public show() {

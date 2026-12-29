@@ -24,38 +24,14 @@ export default class XFriend extends XBlock {
         header, a { gap: var(--item-gap); }
         a { flex: 1; min-width: 0; }
         a:hover strong { text-decoration: underline; }
-        .avatar {
-            display: grid;
-            place-items: center;
-            flex: 0 0 var(--avatar-size);
-            height: var(--avatar-size);
-            border-radius: 50%;
-            color: var(--link);
-            background: var(--hover);
-            font-weight: 600;
-        }
         strong { display: block; font-size: inherit; color: var(--link); }
         small { display: block; margin-top: 2px; font-size: var(--caption-size); color: var(--muted); }
-        button {
-            border: 0;
-            border-radius: var(--control-radius);
-            padding: 0;
-            background: var(--success-bg);
-            color: var(--success);
-            cursor: pointer;
-        }
-        x-icon { margin: 0; }
-        button.add x-icon { width: 36px; height: 36px; }
-        button:hover { background: var(--primary); color: var(--on-primary); }
-        button.remove { color: var(--muted); background: transparent; }
-        button.remove:hover { background: var(--hover); color: var(--error); }
-        button:disabled { opacity: .5; cursor: wait; }
-        .facts, .tags { flex-wrap: wrap; margin-top: var(--item-gap); gap: 4px; }
-        .facts { color: var(--muted); column-gap: var(--card-gap); }
-        .facts span { gap: 4px; min-width: 0; }
+        .facts, .tags { flex-wrap: wrap; margin-top: var(--item-gap); gap: var(--compact-gap); }
+        .facts { font-size: var(--caption-size); color: var(--muted); column-gap: var(--item-gap); }
+        .facts span { gap: var(--compact-gap); min-width: 0; }
         wa-icon { flex-shrink: 0; }
         p { margin: var(--item-gap) 0 0; line-height: 1.35; white-space: pre-wrap; }
-        .tag { gap: 4px; padding: 2px 6px; border-radius: 9px; font-size: var(--caption-size); background: var(--page); }
+        .tag { gap: var(--compact-gap); padding: 2px var(--item-gap); border-radius: 999px; font-size: var(--caption-size); background: var(--page); }
         .shared { background: var(--success-bg); color: var(--success); }
     `];
 
@@ -78,13 +54,13 @@ export default class XFriend extends XBlock {
         return html`
             <header>
                 <a data-navigate href="/profile/index?id=${id}">
-                    <span class="avatar" aria-hidden="true">${Array.from(name)[0]?.toUpperCase()}</span>
+                    <x-avatar aria-hidden="true" .name=${name}></x-avatar>
                     <span>
                         <strong>${name}</strong>
                         <small>${this.friend.public ? '@' + login + ' · ' : ''}${age} years old</small>
                     </span>
                 </a>
-                <button class=${this.isFriend ? 'remove' : 'add'} aria-label="${action} — ${name}"
+                <button class=${this.isFriend ? 'icon-action compact danger' : 'icon-action accent large'} aria-label="${action} — ${name}"
                     title=${action} ?disabled=${this.request.pending} @click=${this.changeFriendship}>
                     <x-icon x-name=${this.isFriend ? 'user-minus' : 'user-plus'}></x-icon>
                 </button>

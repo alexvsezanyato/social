@@ -6,14 +6,13 @@ import {customElement, property} from 'lit/decorators.js';
 export default class XIcon extends XElement {
     static styles: CSSResultGroup = [XElement.styles, css`
         :host {
-            width: 25px;
-            height: 25px;
-            padding: 0;
-            margin: 4px;
+            width: var(--icon-size);
+            height: var(--icon-size);
+            flex: none;
             display: flex;
             justify-content: center;
             align-items: center;
-            font-size: 16px;
+            font-size: var(--icon-size);
         }
     `];
 

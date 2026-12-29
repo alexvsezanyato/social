@@ -27,30 +27,28 @@ export default class XMessagesPage extends XElement {
         }
         :host([data-chat]) { max-height: 800px; }
         .chat > :not(.thread) { flex-shrink: 0; }
-        .panel { border: 1px solid var(--border); border-radius: var(--card-radius); background: var(--surface); overflow: hidden; }
+        .panel { overflow: hidden; }
         .contact, .heading, form { display: flex; align-items: center; gap: var(--item-gap); padding: var(--card-padding); }
-        .contact, .heading { border-bottom: 1px solid var(--divider); }
-        .contact:last-child { border-bottom: none; }
+        .contact:focus-visible { outline-offset: -2px; }
         .heading { flex-wrap: wrap; overflow-wrap: anywhere; }
         .bot-note { padding: 0 var(--card-padding); font-size: var(--caption-size); line-height: 1.5; }
-        .contact:hover { background: var(--hover); }
-        .rename { margin-left: auto; padding: 6px 9px; font-size: var(--caption-size); }
-        button.contact { font-weight: normal; width: 100%; text-align: left; color: inherit; background: transparent; }
-        button.contact:hover { background: var(--hover); }
-        .avatar { display: grid; place-items: center; background: var(--success-bg); color: var(--success);
-            width: var(--avatar-size); height: var(--avatar-size); border-radius: 50%; font-weight: bold; flex-shrink: 0; }
+        .contact { transition: background-color var(--hover-time); }
+        .rename { margin-left: auto; padding-inline: var(--item-gap); }
+        button.contact { border: none; width: 100%; text-align: left; color: inherit; background: transparent; }
+        .contact:not(:last-child), .heading { border-bottom: 1px solid var(--divider); }
+        button.contact:enabled { cursor: pointer; }
+        a.contact:hover, button.contact:enabled:hover { background: var(--hover); }
         .summary { flex: 1; min-width: 0; }
         .summary > * { display: block; text-overflow: ellipsis; white-space: nowrap; overflow: hidden; }
         small, time { color: var(--muted); font-size: var(--caption-size); }
         .summary small { margin-top: 2px; }
         .thread { flex: 1; min-height: 0; overflow-y: auto; padding: var(--card-padding); background: var(--page); }
-        article { width: fit-content; max-width: 82%; padding: 7px 10px; border-radius: 13px 13px 13px 2px;
+        article { width: fit-content; max-width: 82%; padding: var(--item-gap) var(--card-padding); border-radius: 13px 13px 13px 2px;
             background: var(--surface); border: 1px solid var(--border); margin-bottom: var(--item-gap); }
         article.mine { margin-left: auto; background: var(--success-bg); border-color: var(--success-border); border-radius: 13px 13px 2px 13px; }
         article div { white-space: pre-wrap; overflow-wrap: anywhere; line-height: 1.35; }
         article time { display: block; text-align: right; margin-top: 2px; }
         form { align-items: flex-end; border-top: 1px solid var(--divider); }
-        form button { display: grid; place-items: center; flex: 0 0 42px; height: 42px; padding: 0; }
         input, .message-field { width: 100%; min-width: 0; border-radius: var(--control-radius); border: 1px solid var(--border); }
         input { padding: var(--card-padding); margin-bottom: var(--card-gap); }
         .message-field { display: flex; flex: 1; background: var(--field); overflow: hidden; }
@@ -64,25 +62,22 @@ export default class XMessagesPage extends XElement {
             padding: 0 var(--card-padding);
             border: 0;
             border-radius: 0;
-            resize: none;
-            field-sizing: content;
-            line-height: 20px;
-            min-height: 1lh;
-            max-height: 5lh;
-            overflow-y: auto;
             scrollbar-width: none;
         }
         textarea::-webkit-scrollbar { display: none; }
-        button { border: 0; color: var(--on-primary); background: var(--primary); border-radius: var(--control-radius);
-            font-weight: bold; padding: 0 var(--card-padding); min-height: var(--action-height); cursor: pointer; }
-        button:disabled { opacity: .55; cursor: default; }
-        .back, .older { color: var(--success); font-weight: bold; background: transparent; }
-        .older { display: block; margin: 0 auto 10px; }
+        .back { color: var(--success); font-weight: bold; }
+        .older { display: block; margin: 0 auto var(--card-gap); }
+        .send {
+            --size: calc(var(--field-line) + 2 * var(--card-padding) + 2px);
+            background: var(--primary);
+            color: var(--on-primary);
+        }
+        .send:enabled:hover { background: var(--primary-hover); }
         p { text-align: center; color: var(--muted); }
         [role=alert] { color: var(--error); }
         @media (max-height: 500px) {
             .section-heading:has(~ .chat) { display: none; }
-            .heading, form { padding-block: 6px; }
+            .heading, form { padding-block: var(--compact-gap); }
             .heading { flex-wrap: nowrap; }
             .heading > :is(strong, small, a:not(.back)) {
                 overflow: hidden;
@@ -90,8 +85,8 @@ export default class XMessagesPage extends XElement {
                 text-overflow: ellipsis;
             }
             .back, .rename { flex-shrink: 0; }
-            .bot-note { margin-block: 4px; }
-            .thread { padding-block: 6px; }
+            .bot-note { margin-block: var(--compact-gap); }
+            .thread { padding-block: var(--compact-gap); }
         }
     `];
 
@@ -139,6 +134,7 @@ export default class XMessagesPage extends XElement {
 
     disconnectedCallback() {
         this.composerObserver.disconnect();
+        cancelAnimationFrame(this.composerFrame);
         events.removeEventListener('sync', this.onSync);
         events.removeEventListener('offline', this.onOffline);
         super.disconnectedCallback();
@@ -291,7 +287,7 @@ export default class XMessagesPage extends XElement {
             const name = u.public || u.login;
             return {key: 'user-' + u.id, date: message?.createdAt, view: html`
                 <a class="contact" data-navigate href="/messages?id=${u.id}">
-                    <span class="avatar">${name.slice(0, 1).toUpperCase()}</span>
+                    <x-avatar aria-hidden="true" .name=${name}></x-avatar>
                     <span class="summary"><strong>${name}</strong><small>${message?.text ?? '@' + u.login}</small></span>
                     ${message ? html`<time>${time.format(new Date(message.createdAt))}</time>` : ''}
                 </a>`};
@@ -303,7 +299,7 @@ export default class XMessagesPage extends XElement {
                 rows.push({key: 'bot-' + bot.id, date: undefined, view: html`
                     <button class="contact" ?disabled=${this.dialogBusy || count >= 30}
                         @click=${() => this.createDialog(bot)}>
-                        <span class="avatar">AI</span>
+                        <x-avatar aria-hidden="true">AI</x-avatar>
                         <span class="summary"><strong>${bot.name}</strong><small>${bot.model}</small></span>
                         <small>${bot.configured ? count + '/30' : 'Not configured'}</small>
                     </button>`});
@@ -314,7 +310,7 @@ export default class XMessagesPage extends XElement {
                 if (!matches([title, bot.name, bot.model].join(' '))) continue;
                 rows.push({key: bot.id + ':' + id, date: updatedAt, view: html`
                     <a class="contact" data-navigate href="/messages?bot=${bot.id}&conversation=${id}">
-                        <span class="avatar">AI</span>
+                        <x-avatar aria-hidden="true">AI</x-avatar>
                         <span class="summary"><strong>${title}</strong><small>${bot.name} · ${bot.model}</small></span>
                         <time>${time.format(new Date(updatedAt))}</time>
                     </a>`});
@@ -325,22 +321,22 @@ export default class XMessagesPage extends XElement {
         return html`
             <input type="search" aria-label=${label} placeholder=${label} .value=${live(this.search)}
                 @input=${(e: Event) => this.search = (e.target as HTMLInputElement).value}>
-            <div class="panel">
-                ${this.botListError ? html`<p role="alert">Could not load all bot chats. <button @click=${this.loadBots}>Retry</button></p>` : ''}
+            <x-block class="panel">
+                ${this.botListError ? html`<p role="alert">Could not load all bot chats. <button class="text-action" @click=${this.loadBots}>Retry</button></p>` : ''}
                 ${this.loadingBots ? html`<p>Loading…</p>` : ''}
                 ${!rows.length && !this.loadingBots ? html`<p>${query || this.choosing ? 'No results.' : 'No conversations yet. Select New chat to start.'}</p>` : ''}
                 ${repeat(rows, row => row.key, row => row.view)}
-            </div>`;
+            </x-block>`;
     }
 
     private conversation(user: User) {
-        return html`<div class="panel chat">
+        return html`<x-block class="panel chat">
             <div class="heading">
                 <a data-navigate href="/messages" class="back">← All</a>
                 <a data-navigate href="/profile/index?id=${user.id}">${user.public || user.login}</a>
             </div>
             <div class="thread" role="log" aria-label="Conversation">
-                ${this.older ? html`<button class="older" ?disabled=${this.loadingOlder} @click=${this.loadOlder}>Earlier messages</button>` : ''}
+                ${this.older ? html`<button class="text-action older" ?disabled=${this.loadingOlder} @click=${this.loadOlder}>Earlier messages</button>` : ''}
                 ${!this.messages.length ? html`<p>Send the first message.</p>` : ''}
                 ${repeat(this.messages, m => m.id, m => html`
                     <article class=${m.senderId === this.me ? 'mine' : ''}>
@@ -349,19 +345,19 @@ export default class XMessagesPage extends XElement {
                     </article>`)}
             </div>
             ${this.composer()}
-        </div>`;
+        </x-block>`;
     }
 
     private botConversation(bot: BotConversation) {
         const local = bot.provider === 'ollama';
         const name = bot.name;
-        return html`<div class="panel chat">
+        return html`<x-block class="panel chat">
             <div class="heading">
                 <a data-navigate href="/messages" class="back">← All</a>
                 <strong>${bot.title || name}</strong>
                 <small>${name} · ${bot.model}</small>
                 ${bot.conversationId && (this.botConversationId || bot.messages.length) ? html`
-                    <button class="rename" ?disabled=${this.sending || this.dialogBusy}
+                    <button class="panel-action rename" ?disabled=${this.sending || this.dialogBusy}
                         @click=${() => this.renameDialog(bot)}>Rename</button>` : ''}
             </div>
             <p class="bot-note">${local
@@ -381,18 +377,20 @@ export default class XMessagesPage extends XElement {
                 ` : ''}
             </div>
             ${bot.configured ? this.composer() : ''}
-        </div>`;
+        </x-block>`;
     }
 
-    private readonly composerObserver = new ResizeObserver(() => this.sizeComposer());
+    private composerFrame = 0;
+    private readonly composerObserver = new ResizeObserver(() => {
+        // Showing the scrollbar changes the observed width. Apply it after the resize pass.
+        cancelAnimationFrame(this.composerFrame);
+        this.composerFrame = requestAnimationFrame(() => this.sizeComposer());
+    });
 
     private sizeComposer() {
         const field = this.shadowRoot.querySelector('textarea');
         if (!field) return;
-        if (!CSS.supports('field-sizing', 'content')) {
-            field.style.height = 'auto';
-            field.style.height = `${field.scrollHeight}px`;
-        }
+        this.fitTextarea(field);
         // Match the two scroll ranges while keeping the text inset from the frame.
         const bar = this.shadowRoot.querySelector<HTMLElement>('.message-scroll')!;
         const spacer = bar.querySelector('span')!;
@@ -422,7 +420,7 @@ export default class XMessagesPage extends XElement {
             <form @submit=${this.send}>
                 <div class="message-field">
                   <label>
-                    <textarea rows="1" maxlength="2000" aria-label="Message" placeholder="Write a message"
+                    <textarea class="autogrow" rows="1" maxlength="2000" aria-label="Message" placeholder="Write a message"
                         @scroll=${this.syncScroll}
                         .value=${live(this.botId && this.sending ? '' : this.draft)} ?disabled=${this.sending}
                         @input=${(e: Event) => this.draft = (e.target as HTMLTextAreaElement).value}
@@ -432,7 +430,7 @@ export default class XMessagesPage extends XElement {
                   </label>
                   <div class="message-scroll" aria-hidden="true" tabindex="-1" @scroll=${this.syncScroll}><span></span></div>
                 </div>
-                <button type="submit" aria-label="Send message" title="Send message"
+                <button class="icon-action send" type="submit" aria-label="Send message" title="Send message"
                     ?disabled=${this.sending || this.dialogBusy || !this.draft.trim()}>
                     <x-icon x-name="paper-plane"></x-icon>
                 </button>
@@ -453,7 +451,7 @@ export default class XMessagesPage extends XElement {
             </div>
             ${this.dialogError ? html`<p role="alert">${this.dialogError}</p>` : ''}
             ${this.offline ? html`<p>Live updates disconnected. Reconnecting…</p>` : ''}
-            ${this.error ? html`<p role="alert">${this.error} <button @click=${this.refresh}>Retry</button></p>` : ''}
+            ${this.error ? html`<p role="alert">${this.error} <button class="text-action" @click=${this.refresh}>Retry</button></p>` : ''}
             ${this.loading ? html`<p>Loading…</p>`
                 : this.botId ? (this.bot ? this.botConversation(this.bot) : '')
                 : this.peerId ? (this.peer ? this.conversation(this.peer) : '') : this.inbox()}`;

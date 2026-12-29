@@ -12,14 +12,14 @@ export default class XPostForm extends XElement {
 
     static styles: CSSResultGroup = [XElement.styles, css`
         :host > * + * {
-            border-top: 1px solid var(--border);
+            border-top: 1px solid var(--divider);
         }
 
         textarea {
             resize: none;
             border: none;
             word-wrap: break-word;
-            line-height: 20px;
+            line-height: var(--field-line);
             outline: none;
             margin: 0;
             display: block;
@@ -31,17 +31,24 @@ export default class XPostForm extends XElement {
             width: 100%;
         }
 
+        textarea:focus { box-shadow: inset 0 0 0 1px var(--muted); }
+        .toolbar {
+            display: flex;
+            gap: var(--item-gap);
+            padding: var(--compact-gap);
+        }
+
         input[type=file] {
             display: none;
         }
 
         .documents {
-            list-style-type: none;   
             margin: 0;
             padding: 0;
         }
 
         .document {
+            padding: var(--compact-gap);
             display: flex;
             justify-content: space-between;
             align-items: center;
@@ -51,6 +58,7 @@ export default class XPostForm extends XElement {
         }
 
         .document .info {
+            gap: var(--item-gap);
             display: flex;
             align-items: center;
             flex-grow: 1;
@@ -61,41 +69,41 @@ export default class XPostForm extends XElement {
             display: flex;
             align-items: center;
             min-height: var(--modal-bar-height);
-            padding-inline: 4px;
+            padding: var(--compact-gap);
         }
 
         .submit-row .panel-action {
             width: 100%;
-            min-height: 25px;
         }
 
         .pictures {
             display: grid;
-            grid-template-columns: 1fr 1fr 1fr;
-            padding: 5px;
+            grid-template-columns: repeat(3, minmax(0, 1fr));
+            gap: var(--item-gap);
+            padding: var(--item-gap);
             margin: 0;
         }
 
         .picture {
-            margin: 5px;
             height: 70px;
             display: flex;
             justify-content: flex-end;
             background-size: contain;
             border-radius: var(--card-radius);
-            padding: 5px;
+            padding: var(--compact-gap);
             border: 1px solid var(--border);
         }
 
-        .picture .action {
+        .picture .action, .picture .action:enabled:hover {
             background-color: var(--overlay);
             color: var(--on-primary);
             opacity: 0;
         }
 
-        .picture:hover .action {
+        .picture:hover .action, .picture .action:focus-visible {
             opacity: 1;
         }
+        @media (hover: none) { .picture .action { opacity: 1; } }
     `];
 
     @property({type: Array})
@@ -106,26 +114,29 @@ export default class XPostForm extends XElement {
 
     render() {
         return html`
-            <div>
-                <x-actions>
-                    <div @click="${this._openFileDialog}">
-                        <x-action x-icon="file-arrow-up"></x-action>
-                        <input type="file" multiple @change="${this._onDocumentsSelected}">
-                    </div>
-                    <div @click="${this._openFileDialog}">
-                        <x-action x-icon="file-image"></x-action>
-                        <input type="file" multiple @change="${this._onPicturesSelected}">
-                    </div>
-                </x-actions>
+            <div class="toolbar">
+                <button type="button" class="icon-action compact" aria-label="Attach documents"
+                    ?disabled=${this.request.pending} @click=${this._openFileDialog}>
+                    <x-icon x-name="file-arrow-up"></x-icon>
+                </button>
+                <input type="file" multiple @change=${this._onDocumentsSelected}>
+                <button type="button" class="icon-action compact" aria-label="Attach images"
+                    ?disabled=${this.request.pending} @click=${this._openFileDialog}>
+                    <x-icon x-name="file-image"></x-icon>
+                </button>
+                <input type="file" multiple @change=${this._onPicturesSelected}>
             </div>
 
             <div>
-                <textarea ?readonly=${this.request.pending} name="text"></textarea>
+                <textarea aria-label="Post text" ?readonly=${this.request.pending} name="text"></textarea>
 
                 ${this.pictures.length !== 0 ? html`<div>
                     <div class="pictures">
                         ${map(this.pictures, picture => html`<div class="picture" style="background: url('${URL.createObjectURL(picture)}') center / cover no-repeat">
-                            <x-action @click="${() => this.pictures = this.pictures.filter(e => e !== picture)}" x-icon="xmark" class="action"></x-action>
+                            <button type="button" class="icon-action compact action" aria-label="Remove image ${picture.name}"
+                                ?disabled=${this.request.pending} @click=${() => this.pictures = this.pictures.filter(e => e !== picture)}>
+                                <x-icon x-name="xmark"></x-icon>
+                            </button>
                         </div>`)}
                     </div>
                 </div>` : ''}
@@ -134,12 +145,18 @@ export default class XPostForm extends XElement {
                     <div class="documents">
                         <div class="document">
                             <div class="info" style="padding-left: var(--card-padding)">${this.documents.length} document(s) to upload</div>
-                            <x-action @click="${() => this.documents = []}" x-icon="trash"></x-action>
+                            <button type="button" class="icon-action compact danger" aria-label="Remove all documents"
+                                ?disabled=${this.request.pending} @click=${() => this.documents = []}>
+                                <x-icon x-name="trash"></x-icon>
+                            </button>
                         </div>
 
                         ${map(this.documents, document => html`<div class="document">
                             <div class="info"><x-icon x-name="file"></x-icon>${document.name}</div>
-                            <x-action @click="${() => this.documents = this.documents.filter(e => e !== document)}" x-icon="xmark"></x-action>
+                            <button type="button" class="icon-action compact danger" aria-label="Remove document ${document.name}"
+                                ?disabled=${this.request.pending} @click=${() => this.documents = this.documents.filter(e => e !== document)}>
+                                <x-icon x-name="xmark"></x-icon>
+                            </button>
                         </div>`)}
                     </div>
                 </div>` : ''}
@@ -147,7 +164,7 @@ export default class XPostForm extends XElement {
 
             ${this.request.feedback()}
             <div class="submit-row">
-                <button type="button" class="panel-action" ?disabled=${this.request.pending} @click=${this.send}>Post</button>
+                <button type="button" class="panel-action compact" ?disabled=${this.request.pending} @click=${this.send}>Post</button>
             </div>
         `;
     }
@@ -158,7 +175,7 @@ export default class XPostForm extends XElement {
 
     private _openFileDialog(e: Event) {
         const currentTarget = e.currentTarget as HTMLElement;
-        currentTarget.querySelector('input').click();
+        (currentTarget.nextElementSibling as HTMLInputElement).click();
     }
 
     private _onPicturesSelected(e: Event) {

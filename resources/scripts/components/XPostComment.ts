@@ -16,25 +16,10 @@ export default class XPostComment extends XElement {
             gap: var(--item-gap);
         }
 
-        .avatar {
-            display: grid;
-            place-items: center;
-            flex: 0 0 var(--avatar-size);
-            height: var(--avatar-size);
-            border-radius: 50%;
-            background: var(--hover);
-            color: var(--muted);
-            font-weight: bold;
-        }
-
         .comment {
             flex: 1;
             min-width: 0;
             overflow-wrap: anywhere;
-        }
-
-        .name {
-            font-weight: bold;
         }
 
         .name:hover {
@@ -62,15 +47,17 @@ export default class XPostComment extends XElement {
         const {author, text} = this.data;
         const name = author.public || author.login;
         return html`
-            <span class="avatar" aria-hidden="true">${name.charAt(0).toUpperCase()}</span>
+            <x-avatar muted aria-hidden="true" .name=${name}></x-avatar>
             <div class="comment">
-                <a class="name" href="/profile/index?id=${author.id}">${name}</a>
+                <a class="name" data-navigate href="/profile/index?id=${author.id}">${name}</a>
                 <div class="text">${text}</div>
                 ${this.request.feedback()}
             </div>
             ${!this.readonly ? html`
                 <x-action-dropdown>
-                    <x-dropdown-item @click=${this.delete} x-icon="trash" x-text="Delete"></x-dropdown-item>
+                    <button type="button" class="menu-action danger" ?disabled=${this.request.pending} @click=${this.delete}>
+                        <x-icon x-name="trash"></x-icon>Delete
+                    </button>
                 </x-action-dropdown>
             ` : ''}
         `;

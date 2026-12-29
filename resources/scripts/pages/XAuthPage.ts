@@ -21,16 +21,13 @@ export default abstract class XAuthPage extends XElement {
             color: var(--link);
         }
 
+        x-block { width: min(300px, 100%); box-shadow: 0 15px 50px 0 var(--shadow); }
+
         .form {
-            background: var(--surface);
             display: flex;
             flex-direction: column;
             gap: var(--card-gap);
-            box-shadow: 0 15px 50px 0 var(--shadow);
-            border: 1px solid var(--border);
             padding: var(--page-padding);
-            border-radius: var(--card-radius);
-            width: min(300px, 100%);
             text-align: center;
         }
 
@@ -52,10 +49,6 @@ export default abstract class XAuthPage extends XElement {
 
         .form input:hover:not(:focus) {
             box-shadow: 0 0 0 1px var(--border);
-        }
-
-        .form input:focus {
-            border-color: var(--muted);
         }
 
         [role=alert], [role=status] {
@@ -81,22 +74,24 @@ export default abstract class XAuthPage extends XElement {
         const register = this.registering;
         const registered = !register && new URL(window.location.href).searchParams.get('registered') === '1';
         return html`
-            <form class="form" @submit=${this.submit} @input=${() => this.error = ''} aria-busy=${this.pending}>
-                <div class="title">${register ? 'Register' : 'Login'}</div>
-                ${registered && !this.error ? html`<div role="status">Account created. Log in to continue.</div>` : ''}
-                <input name="login" required autocomplete="username" placeholder="Login" ?readonly=${this.pending}>
-                <input name="password" required type="password" placeholder="Password" ?readonly=${this.pending}
-                       autocomplete=${register ? 'new-password' : 'current-password'}>
-                ${register ? html`
-                    <input name="prepeat" required autocomplete="new-password" type="password"
-                           placeholder="Repeat password" ?readonly=${this.pending}>
-                    <input name="age" required type="number" min="14" placeholder="Age" ?readonly=${this.pending}>
-                ` : ''}
-                <div role="alert">${this.error}</div>
-                <button class="primary-action" type="submit" ?disabled=${this.pending}>
-                    ${this.pending ? (register ? 'Creating account…' : 'Logging in…') : 'Submit'}
-                </button>
-            </form>
+            <x-block>
+                <form class="form" @submit=${this.submit} @input=${() => this.error = ''} aria-busy=${this.pending}>
+                    <div class="title">${register ? 'Register' : 'Login'}</div>
+                    ${registered && !this.error ? html`<div role="status">Account created. Log in to continue.</div>` : ''}
+                    <input aria-label="Login" name="login" required autocomplete="username" placeholder="Login" ?readonly=${this.pending}>
+                    <input aria-label="Password" name="password" required type="password" placeholder="Password" ?readonly=${this.pending}
+                           autocomplete=${register ? 'new-password' : 'current-password'}>
+                    ${register ? html`
+                        <input aria-label="Repeat password" name="prepeat" required autocomplete="new-password" type="password"
+                               placeholder="Repeat password" ?readonly=${this.pending}>
+                        <input aria-label="Age" name="age" required type="number" min="14" placeholder="Age" ?readonly=${this.pending}>
+                    ` : ''}
+                    <div role="alert">${this.error}</div>
+                    <button class="primary-action" type="submit" ?disabled=${this.pending}>
+                        ${this.pending ? (register ? 'Creating account…' : 'Logging in…') : 'Submit'}
+                    </button>
+                </form>
+            </x-block>
             <div>Or ${register ? html`<a class="link" href="/auth/login">login</a>`
                 : html`<a class="link" href="/auth/register">register</a>`}</div>
         `;

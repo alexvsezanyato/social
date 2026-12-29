@@ -30,7 +30,7 @@ export default class RequestState {
         if (!this.error) return nothing;
         return html`<div class="request-error" role="alert">
             ${this.error}
-            ${retry ? html`<button @click=${retry}>Retry</button>` : nothing}
+            ${retry ? html`<button type="button" class="text-action" @click=${retry}>Retry</button>` : nothing}
         </div>`;
     }
 }

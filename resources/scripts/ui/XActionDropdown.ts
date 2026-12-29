@@ -12,7 +12,7 @@ export default class XActionDropdown extends XElement {
 
         .items {
             position: absolute;
-            top: 0;
+            top: 100%;
             right: 0;
             z-index: 100;
         }
@@ -26,11 +26,14 @@ export default class XActionDropdown extends XElement {
         if (!this.dropdown.hidden) return this.closeMenu();
 
         this.dropdown.show();
+        this.trigger.setAttribute('aria-expanded', 'true');
+        this.dropdown.querySelector('button')?.focus();
         document.addEventListener('click', this.onDocumentClick, true);
     }
 
     private closeMenu() {
         this.dropdown?.hide();
+        this.trigger?.setAttribute('aria-expanded', 'false');
         document.removeEventListener('click', this.onDocumentClick, true);
     }
 
@@ -39,12 +42,27 @@ export default class XActionDropdown extends XElement {
         super.disconnectedCallback();
     }
 
+    private dismiss() {
+        this.closeMenu();
+        this.trigger.focus();
+    }
+
+    private get trigger() {
+        return this.shadowRoot?.querySelector('button');
+    }
+
     render() {
         return html`
-            <x-action @click=${this.toggleMenu} x-icon="caret-down"></x-action>
-
-            <x-dropdown class="items" hidden>
-                <x-dropdown-item @click=${this.closeMenu} x-icon="caret-left" x-text="Back"></x-dropdown-item>
+            <button type="button" class="icon-action compact" aria-label="Actions" aria-expanded="false"
+                @click=${this.toggleMenu}>
+                <x-icon x-name="caret-down"></x-icon>
+            </button>
+            <x-dropdown class="items" hidden @keydown=${(event: KeyboardEvent) => {
+                if (event.key === 'Escape') this.dismiss();
+            }}>
+                <button type="button" class="menu-action" @click=${this.dismiss}>
+                    <x-icon x-name="caret-left"></x-icon>Back
+                </button>
                 <slot></slot>
             </x-dropdown>
         `;

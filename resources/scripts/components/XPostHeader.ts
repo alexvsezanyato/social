@@ -25,21 +25,7 @@ export default class XPostHeader extends XElement {
             min-width: 0;
         }
 
-        .avatar {
-            display: grid;
-            place-items: center;
-            flex: 0 0 var(--avatar-size);
-            height: var(--avatar-size);
-            border-radius: 50%;
-            background: var(--success-bg);
-            color: var(--success);
-            font-weight: 600;
-        }
-
-        .name {
-            font-weight: bold;
-            overflow-wrap: anywhere;
-        }
+        .name { overflow-wrap: anywhere; }
 
         .name:hover {
             color: var(--link);
@@ -53,7 +39,6 @@ export default class XPostHeader extends XElement {
 
         x-action-dropdown {
             align-self: flex-start;
-            margin: -4px -4px 0 0;
             color: var(--muted);
         }
     `];
@@ -69,15 +54,17 @@ export default class XPostHeader extends XElement {
         const name = author.public || author.login;
         return html`
             <div class="author">
-                <span class="avatar" aria-hidden="true">${name.charAt(0).toUpperCase()}</span>
+                <x-avatar aria-hidden="true" .name=${name}></x-avatar>
                 <div>
-                    <a class="name" href="/profile/index?id=${author.id}">${name}</a>
+                    <a class="name" data-navigate href="/profile/index?id=${author.id}">${name}</a>
                     <div class="datetime">${createdAt.date} at ${createdAt.time}</div>
                 </div>
             </div>
             ${!this.readonly ? html`
                 <x-action-dropdown>
-                    <x-dropdown-item @click=${this.delete} x-icon="trash" x-text="Delete"></x-dropdown-item>
+                    <button type="button" class="menu-action danger" ?disabled=${this.request.pending} @click=${this.delete}>
+                        <x-icon x-name="trash"></x-icon>Delete
+                    </button>
                 </x-action-dropdown>
             ` : ''}
             ${this.request.feedback()}

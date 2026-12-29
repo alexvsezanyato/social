@@ -10,14 +10,16 @@ export default class XDocuments extends XElement {
         :host {
             display: flex;
             flex-wrap: wrap;
-            gap: 6px;
+            gap: var(--item-gap);
         }
 
         a {
             display: flex;
             align-items: center;
             max-width: 100%;
-            padding: 0 10px 0 2px;
+            padding: 0 var(--card-padding);
+            min-height: var(--action-height);
+            gap: var(--item-gap);
             border-radius: var(--control-radius);
             background: var(--page);
             color: var(--link);

@@ -9,7 +9,7 @@ export default class XDropdown extends XElement {
             min-width: 120px;
             display: flex;
             flex-direction: column;
-            margin: 4px;
+            margin-top: var(--compact-gap);
             background: var(--surface);
             border-radius: var(--control-radius);
             overflow: hidden;
@@ -17,7 +17,7 @@ export default class XDropdown extends XElement {
         }
 
         ::slotted(*) {
-            border-bottom: 1px solid var(--border);
+            border-bottom: 1px solid var(--divider);
         }
 
         ::slotted(*:last-child) {

@@ -10,7 +10,7 @@ export default class XPictures extends XElement {
         :host {
             display: grid;
             grid-template-columns: repeat(auto-fit, minmax(min(100%, 130px), 1fr));
-            gap: 6px;
+            gap: var(--item-gap);
         }
 
         .item {
