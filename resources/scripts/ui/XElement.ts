@@ -32,7 +32,7 @@ export default class XElement extends LitElement {
 
         button, input, textarea { font: inherit; }
 
-        .primary-action {
+        .primary-action, .panel-action {
             display: inline-flex;
             align-items: center;
             justify-content: center;
@@ -42,20 +42,35 @@ export default class XElement extends LitElement {
             border-radius: var(--control-radius);
             background: var(--primary);
             color: var(--on-primary);
-            box-shadow: 0 3px 0 var(--primary-edge);
             font-weight: bold;
             cursor: pointer;
             transition: background-color .1s ease, transform .1s ease, box-shadow .1s ease;
         }
 
+        .panel-action {
+            padding-inline: 16px;
+            background: var(--success-bg);
+            color: var(--success);
+            transition: background-color .15s ease, color .15s ease;
+        }
+        .panel-action:enabled:hover {
+            background: var(--primary);
+            color: var(--on-primary);
+        }
+        .panel-action:enabled:active {
+            background: var(--primary-hover);
+            color: var(--on-primary);
+        }
+
+        .primary-action { box-shadow: 0 3px 0 var(--primary-edge); }
         .primary-action:not(:disabled):hover { background: var(--primary-hover); }
         .primary-action:not(:disabled):active {
             transform: translateY(3px);
             box-shadow: none;
         }
-        .primary-action:disabled { opacity: .55; cursor: wait; }
+        .primary-action:disabled, .panel-action:disabled { opacity: .55; cursor: wait; }
         @media (prefers-reduced-motion: reduce) {
-            .primary-action { transition: none; }
+            .primary-action, .panel-action { transition: none; }
         }
 
         input, textarea {

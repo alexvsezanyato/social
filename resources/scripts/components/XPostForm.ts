@@ -11,12 +11,8 @@ export default class XPostForm extends XElement {
     private readonly request = new RequestState(this);
 
     static styles: CSSResultGroup = [XElement.styles, css`
-        :host > * {
-            border-bottom: 1px solid var(--border);
-        }
-
-        :host > *:last-child {
-            border-bottom: none;
+        :host > * + * {
+            border-top: 1px solid var(--border);
         }
 
         textarea {
@@ -63,8 +59,14 @@ export default class XPostForm extends XElement {
 
         .submit-row {
             display: flex;
-            justify-content: flex-end;
-            padding: var(--card-padding);
+            align-items: center;
+            min-height: var(--modal-bar-height);
+            padding-inline: 4px;
+        }
+
+        .submit-row .panel-action {
+            width: 100%;
+            min-height: 25px;
         }
 
         .pictures {
@@ -145,7 +147,7 @@ export default class XPostForm extends XElement {
 
             ${this.request.feedback()}
             <div class="submit-row">
-                <button type="button" class="primary-action" ?disabled=${this.request.pending} @click=${this.send}>Post</button>
+                <button type="button" class="panel-action" ?disabled=${this.request.pending} @click=${this.send}>Post</button>
             </div>
         `;
     }

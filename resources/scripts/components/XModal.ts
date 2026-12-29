@@ -40,6 +40,7 @@ export default class XModal extends XElement {
         }
 
         .header {
+            min-height: var(--modal-bar-height);
             border-bottom: 1px solid var(--border);
             display: flex;
             justify-content: space-between;
