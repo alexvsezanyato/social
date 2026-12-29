@@ -6,6 +6,7 @@ import '@/ui/XAvatar';
 import '@/ui/XActionDropdown';
 import '@/ui/XDropdown';
 import '@/ui/XBlock';
+import '@/ui/XToast';
 import '@/ui/XBlocks';
 
 import '@/components/XModal';

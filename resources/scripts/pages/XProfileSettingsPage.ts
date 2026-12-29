@@ -47,39 +47,7 @@ export default class XProfileSettingsPage extends XElement {
         }
         .error { color: var(--error); margin: 0; }
 
-        .save-actions {
-            display: flex;
-            align-items: center;
-            gap: var(--item-gap);
-        }
-
-        .saved {
-            display: flex;
-            align-items: center;
-            min-height: var(--action-height);
-            padding: 0 var(--card-padding);
-            border-radius: var(--control-radius);
-            font-weight: bold;
-            gap: var(--compact-gap);
-            background: var(--success-bg);
-            color: var(--success);
-            visibility: hidden;
-            opacity: 0;
-            transform: translateY(4px);
-            transition: opacity var(--feedback-time) ease, transform var(--feedback-time) ease, visibility var(--feedback-time);
-        }
-
-        .saved svg {
-            background: var(--primary);
-            color: var(--on-primary);
-            border-radius: 50%;
-        }
-
-        .saved[aria-hidden="false"] {
-            visibility: visible;
-            opacity: 1;
-            transform: translateY(0);
-        }
+        .primary-action { justify-self: start; }
     `];
 
     @state()
@@ -143,21 +111,11 @@ export default class XProfileSettingsPage extends XElement {
                     `)}
                 </x-blocks>
                 ${this._error ? html`<p class="error" role="alert">${this._error}</p>` : ''}
-                <div class="save-actions">
-                    <button type="submit" class="primary-action" ?disabled=${saving}>
-                        ${saving ? 'Saving…' : 'Apply'}
-                    </button>
-                    <span role="status">
-                        <span class="saved" aria-hidden=${this._status !== 'saved'}>
-                            <svg width="16" height="16" viewBox="0 0 20 20" fill="none"
-                                 stroke="currentColor" stroke-width="2.2" aria-hidden="true">
-                                <path d="M5 10l3.3 3.3L15 6.6" stroke-linecap="round" stroke-linejoin="round" />
-                            </svg>
-                            Saved
-                        </span>
-                    </span>
-                </div>
+                <button type="submit" class="primary-action" ?disabled=${saving}>
+                    ${saving ? 'Saving…' : 'Apply'}
+                </button>
             </form>
+            <x-toast message="Settings saved" ?visible=${this._status === 'saved'}></x-toast>
         `;
     }
 

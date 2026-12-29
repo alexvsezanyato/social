@@ -60,7 +60,7 @@ export default class XFriend extends XBlock {
                         <small>${this.friend.public ? '@' + login + ' · ' : ''}${age} years old</small>
                     </span>
                 </a>
-                <button class=${this.isFriend ? 'icon-action compact danger' : 'icon-action accent large'} aria-label="${action} — ${name}"
+                <button class="icon-action large ${this.isFriend ? 'danger' : 'accent'}" aria-label="${action} — ${name}"
                     title=${action} ?disabled=${this.request.pending} @click=${this.changeFriendship}>
                     <x-icon x-name=${this.isFriend ? 'user-minus' : 'user-plus'}></x-icon>
                 </button>
