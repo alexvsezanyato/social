@@ -32,7 +32,6 @@ export default class XMessagesPage extends XElement {
         .contact:focus-visible { outline-offset: -2px; }
         .heading { flex-wrap: wrap; overflow-wrap: anywhere; }
         .bot-note { padding: 0 var(--card-padding); font-size: var(--caption-size); line-height: 1.5; }
-        .contact { transition: background-color var(--hover-time); }
         .rename { margin-left: auto; padding-inline: var(--item-gap); }
         button.contact { border: none; width: 100%; text-align: left; color: inherit; background: transparent; }
         .contact:not(:last-child), .heading { border-bottom: 1px solid var(--divider); }

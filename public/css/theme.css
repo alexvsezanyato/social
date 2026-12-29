@@ -16,6 +16,8 @@
     --icon-size: 16px;
     --field-line: 20px;
     --modal-bar-height: calc(var(--compact-height) + 2 * var(--compact-gap) + 1px);
+    --open-time: 160ms;
+    --open-easing: cubic-bezier(.16, 1, .3, 1);
     --press-time: 100ms;
     --hover-time: 150ms;
     --feedback-time: 200ms;
@@ -88,7 +90,6 @@ html, body {
     place-items: center;
     width: var(--action-height);
     height: var(--action-height);
-    transition: background-color var(--hover-time);
     border-radius: 50%;
     border: 1px solid var(--border);
     background: var(--surface);
@@ -128,6 +129,7 @@ body.auth {
 
 @media (prefers-reduced-motion: reduce) {
     :root {
+        --open-time: 0s;
         --press-time: 0s;
         --hover-time: 0s;
         --feedback-time: 0s;

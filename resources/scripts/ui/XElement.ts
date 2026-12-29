@@ -14,6 +14,10 @@ export default class XElement extends LitElement {
             display: block;
         }
 
+        @keyframes window-open {
+            from { opacity: 0; transform: scale(.94); }
+        }
+
         .sections {
             display: grid;
             grid-template-columns: minmax(0, 1fr);
@@ -56,7 +60,6 @@ export default class XElement extends LitElement {
             color: inherit;
             background: transparent;
             cursor: pointer;
-            transition: background-color var(--hover-time), color var(--hover-time);
         }
 
         .primary-action, .panel-action {
@@ -87,7 +90,7 @@ export default class XElement extends LitElement {
 
         .primary-action {
             box-shadow: 0 3px 0 var(--primary-edge);
-            transition: background-color var(--hover-time), transform var(--press-time), box-shadow var(--press-time);
+            transition: transform var(--press-time), box-shadow var(--press-time);
         }
         .primary-action:not(:disabled):hover { background: var(--primary-hover); }
         .primary-action:not(:disabled):active {

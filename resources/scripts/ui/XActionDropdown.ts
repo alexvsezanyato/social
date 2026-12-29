@@ -12,9 +12,11 @@ export default class XActionDropdown extends XElement {
 
         .items {
             position: absolute;
-            top: 100%;
+            top: 0;
             right: 0;
             z-index: 100;
+            transform-origin: top right;
+            animation: window-open var(--open-time) var(--open-easing);
         }
     `];
 

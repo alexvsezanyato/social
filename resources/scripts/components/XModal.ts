@@ -18,7 +18,18 @@ export default class XModal extends XElement {
             background: var(--surface);
         }
 
-        dialog::backdrop { background: var(--overlay); }
+        dialog[open] {
+            animation: window-open var(--open-time) var(--open-easing);
+        }
+
+        dialog::backdrop {
+            background: var(--overlay);
+            animation: backdrop-open var(--open-time) ease-out;
+        }
+
+        @keyframes backdrop-open {
+            from { opacity: 0; }
+        }
 
         .header {
             min-height: var(--modal-bar-height);
