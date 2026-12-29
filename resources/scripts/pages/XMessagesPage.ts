@@ -27,43 +27,41 @@ export default class XMessagesPage extends XElement {
         }
         :host([data-chat]) { max-height: 800px; }
         .chat > :not(.thread) { flex-shrink: 0; }
-        .panel { border: 1px solid var(--border); border-radius: 8px; background: var(--surface); overflow: hidden; }
-        .contact, .heading, form { display: flex; align-items: center; gap: 8px; padding: 10px; }
+        .panel { border: 1px solid var(--border); border-radius: var(--card-radius); background: var(--surface); overflow: hidden; }
+        .contact, .heading, form { display: flex; align-items: center; gap: var(--item-gap); padding: var(--card-padding); }
         .contact, .heading { border-bottom: 1px solid var(--divider); }
         .contact:last-child { border-bottom: none; }
         .heading { flex-wrap: wrap; overflow-wrap: anywhere; }
-        .bot-note { padding: 0 10px; font-size: 12px; line-height: 1.5; }
+        .bot-note { padding: 0 var(--card-padding); font-size: var(--caption-size); line-height: 1.5; }
         .contact:hover { background: var(--hover); }
-        .toolbar { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
-        .rename { margin-left: auto; padding: 6px 9px; font-size: 12px; }
-        button.contact { width: 100%; text-align: left; color: inherit; background: transparent; }
+        .rename { margin-left: auto; padding: 6px 9px; font-size: var(--caption-size); }
+        button.contact { font-weight: normal; width: 100%; text-align: left; color: inherit; background: transparent; }
         button.contact:hover { background: var(--hover); }
         .avatar { display: grid; place-items: center; background: var(--success-bg); color: var(--success);
-            width: 32px; height: 32px; border-radius: 50%; font-weight: bold; flex-shrink: 0; }
+            width: var(--avatar-size); height: var(--avatar-size); border-radius: 50%; font-weight: bold; flex-shrink: 0; }
         .summary { flex: 1; min-width: 0; }
         .summary > * { display: block; text-overflow: ellipsis; white-space: nowrap; overflow: hidden; }
-        small, time { color: var(--muted); font-size: 11px; }
-        .summary small { margin-top: 2px; font-size: 12px; }
-        .thread { flex: 1; min-height: 0; overflow-y: auto; padding: 10px; background: var(--page); }
+        small, time { color: var(--muted); font-size: var(--caption-size); }
+        .summary small { margin-top: 2px; }
+        .thread { flex: 1; min-height: 0; overflow-y: auto; padding: var(--card-padding); background: var(--page); }
         article { width: fit-content; max-width: 82%; padding: 7px 10px; border-radius: 13px 13px 13px 2px;
-            background: var(--surface); border: 1px solid var(--border); margin-bottom: 8px; }
+            background: var(--surface); border: 1px solid var(--border); margin-bottom: var(--item-gap); }
         article.mine { margin-left: auto; background: var(--success-bg); border-color: var(--success-border); border-radius: 13px 13px 2px 13px; }
         article div { white-space: pre-wrap; overflow-wrap: anywhere; line-height: 1.35; }
         article time { display: block; text-align: right; margin-top: 2px; }
         form { align-items: flex-end; border-top: 1px solid var(--divider); }
         form button { display: grid; place-items: center; flex: 0 0 42px; height: 42px; padding: 0; }
-        input, textarea, button { font: inherit; }
-        input, .message-field { width: 100%; min-width: 0; border-radius: 6px; border: 1px solid var(--border); }
-        input { padding: 10px; margin-bottom: 12px; }
+        input, .message-field { width: 100%; min-width: 0; border-radius: var(--control-radius); border: 1px solid var(--border); }
+        input { padding: var(--card-padding); margin-bottom: var(--card-gap); }
         .message-field { display: flex; flex: 1; background: var(--field); overflow: hidden; }
         .message-field:focus-within { border-color: var(--muted); }
-        .message-field label { flex: 1; min-width: 0; padding-block: 10px; }
+        .message-field label { flex: 1; min-width: 0; padding-block: var(--card-padding); }
         .message-scroll { position: relative; flex: none; overflow: hidden scroll; }
         .message-scroll > span { position: absolute; top: 0; width: 1px; }
         textarea {
             display: block;
             width: 100%;
-            padding: 0 10px;
+            padding: 0 var(--card-padding);
             border: 0;
             border-radius: 0;
             resize: none;
@@ -75,15 +73,15 @@ export default class XMessagesPage extends XElement {
             scrollbar-width: none;
         }
         textarea::-webkit-scrollbar { display: none; }
-        button { border: 0; color: var(--on-primary); background: var(--primary); border-radius: 5px;
-            font-weight: bold; padding: 9px 14px; cursor: pointer; }
+        button { border: 0; color: var(--on-primary); background: var(--primary); border-radius: var(--control-radius);
+            font-weight: bold; padding: 0 var(--card-padding); min-height: var(--action-height); cursor: pointer; }
         button:disabled { opacity: .55; cursor: default; }
         .back, .older { color: var(--success); font-weight: bold; background: transparent; }
         .older { display: block; margin: 0 auto 10px; }
         p { text-align: center; color: var(--muted); }
         [role=alert] { color: var(--error); }
         @media (max-height: 500px) {
-            .toolbar:has(~ .chat) { display: none; }
+            .section-heading:has(~ .chat) { display: none; }
             .heading, form { padding-block: 6px; }
             .heading { flex-wrap: nowrap; }
             .heading > :is(strong, small, a:not(.back)) {
@@ -444,10 +442,10 @@ export default class XMessagesPage extends XElement {
     }
 
     render() {
-        return html`<div class="toolbar">
+        return html`<div class="section-heading">
                 <h3>${this.choosing ? 'New chat' : 'Messages'}</h3>
                 ${!this.peerId && !this.botId ? html`
-                    <button ?disabled=${this.dialogBusy} @click=${() => {
+                    <button class="primary-action" ?disabled=${this.dialogBusy} @click=${() => {
                         this.choosing = !this.choosing;
                         this.search = this.dialogError = '';
                     }}>${this.choosing ? 'Cancel' : '+ New chat'}</button>`

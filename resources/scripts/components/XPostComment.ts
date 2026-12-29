@@ -13,14 +13,14 @@ export default class XPostComment extends XElement {
         :host {
             display: flex;
             align-items: flex-start;
-            gap: 8px;
+            gap: var(--item-gap);
         }
 
         .avatar {
             display: grid;
             place-items: center;
-            flex: 0 0 32px;
-            height: 32px;
+            flex: 0 0 var(--avatar-size);
+            height: var(--avatar-size);
             border-radius: 50%;
             background: var(--hover);
             color: var(--muted);

@@ -9,12 +9,11 @@ export default class XDropdown extends XElement {
             min-width: 120px;
             display: flex;
             flex-direction: column;
-            border-radius: 5px;
             margin: 4px;
             background: var(--surface);
-            border-radius: 5px;
+            border-radius: var(--control-radius);
             overflow: hidden;
-            box-shadow: 0 2px 20px 5px rgba(0, 0, 0, .35);
+            box-shadow: 0 2px 20px 5px var(--shadow);
         }
 
         ::slotted(*) {

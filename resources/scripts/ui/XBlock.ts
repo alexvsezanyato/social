@@ -7,7 +7,7 @@ export default class XBlock extends XElement {
     static styles?: CSSResultGroup = [XElement.styles, css`
         :host {
             background: var(--surface);
-            border-radius: 8px;
+            border-radius: var(--card-radius);
             border: 1px solid var(--border);
         }
     `];

@@ -9,16 +9,15 @@ export default class XProfile extends XElement {
         :host {
             background: var(--surface);
             border: 1px solid var(--border);
-            border-radius: 8px;
+            border-radius: var(--card-radius);
             padding: 0;
             margin: 0;
-            margin-bottom: 15px;
         }
 
         :host > * {
             display: flex;
-            padding: 10px;
-            border-bottom: 1px solid var(--border);
+            padding: var(--card-padding);
+            border-bottom: 1px solid var(--divider);
         }
 
         :host > *:last-of-type {

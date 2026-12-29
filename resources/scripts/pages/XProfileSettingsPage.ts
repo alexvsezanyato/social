@@ -16,12 +16,12 @@ const fields = [
 @customElement('x-profile-settings-page')
 export default class XProfileSettingsPage extends XElement {
     static styles?: CSSResultGroup = [XElement.styles, css`
-        x-blocks { margin-bottom: 20px; }
+        x-blocks { margin-bottom: var(--section-gap); }
         x-block { overflow: hidden; }
 
         .set-desc {
-            padding: 10px 0;
-            margin: 0 10px;
+            padding: var(--card-padding) 0;
+            margin: 0 var(--card-padding);
             border-top: 1px dashed var(--border);
             color: var(--muted);
         }
@@ -29,14 +29,14 @@ export default class XProfileSettingsPage extends XElement {
         .input {
             display: flex;
             flex-direction: column;
-            padding: 10px;
+            padding: var(--card-padding);
             gap: 6px;
             cursor: text;
             transition: background .08s ease;
         }
 
         .input > span { font-weight: 600; }
-        .input:hover { background: var(--hover); }
+        .input:hover, .input:focus-within { background: var(--hover); }
         input, textarea {
             width: 100%;
             min-width: 0;
@@ -58,21 +58,18 @@ export default class XProfileSettingsPage extends XElement {
         .save-actions {
             display: flex;
             align-items: center;
-            gap: 14px;
-            margin-bottom: 40px;
+            gap: var(--card-gap);
         }
 
-        .save-actions .apply,
         .saved {
             display: flex;
             align-items: center;
-            min-height: 32px;
-            padding: 0 10px;
-            border-radius: 5px;
-            font: bold 13px/16px Arial, sans-serif;
+            min-height: var(--action-height);
+            padding: 0 var(--card-padding);
+            border-radius: var(--control-radius);
+            font-weight: bold;
         }
 
-        .sets .apply,
         .saved svg {
             background: var(--primary);
             color: var(--on-primary);
@@ -102,29 +99,6 @@ export default class XProfileSettingsPage extends XElement {
             .saved {
                 transition: none;
             }
-        }
-
-        .sets .apply {
-            cursor: pointer;
-            box-shadow: 0 2px 0 0 var(--primary-edge);
-            border: none;
-            border-bottom: 1px solid var(--primary-edge);
-
-            transition: 
-                box-shadow .1s ease,
-                background .1s ease,
-                transform .1s ease;
-        }
-
-        .sets .apply:hover {
-            background: var(--primary-hover);
-            border-bottom: 1px solid var(--primary-edge);
-            box-shadow: 0 2px 0 0 var(--primary-edge);
-        }
-
-        .sets .apply:active {
-            transform: translate(0, 3px);
-            box-shadow: none;
         }
     `];
 
@@ -172,7 +146,7 @@ export default class XProfileSettingsPage extends XElement {
         return html`
             <h3>Profile settings</h3>
 
-            <form class="sets" @input=${this.onInput} @submit=${this.save}>
+            <form @input=${this.onInput} @submit=${this.save}>
                 <x-blocks>
                     ${fields.map(({key, label, limit, placeholder, hint}) => html`
                         <x-block>
@@ -192,7 +166,7 @@ export default class XProfileSettingsPage extends XElement {
                 </x-blocks>
                 ${this._error ? html`<p class="error" role="alert">${this._error}</p>` : ''}
                 <div class="save-actions">
-                    <button type="submit" class="apply" ?disabled=${saving}>
+                    <button type="submit" class="primary-action" ?disabled=${saving}>
                         ${saving ? 'Saving…' : 'Apply'}
                     </button>
                     <span role="status">

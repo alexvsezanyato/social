@@ -14,7 +14,7 @@ export default class XPictures extends XElement {
         }
 
         .item {
-            border-radius: 8px;
+            border-radius: var(--card-radius);
             aspect-ratio: 4 / 3;
             max-height: 300px;
         }

@@ -15,10 +15,10 @@ export default class XFriendsPage extends XElement {
             color: var(--muted);
         }
 
-        .suggestions { margin-top: 26px; }
+        .suggestions { margin-top: var(--section-gap); }
         .empty + .suggestions {
-            margin-top: 20px;
-            padding-top: 18px;
+            margin-top: calc(var(--section-gap) / 2);
+            padding-top: calc(var(--section-gap) / 2);
             border-top: 1px dashed var(--border);
         }
     `];

@@ -16,35 +16,13 @@ export default class XProfilePage extends XElement {
     private readonly request = new RequestState(this);
 
     static styles: CSSResultGroup = [XElement.styles, css`
-        .posts-header {
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
+        :host {
+            display: grid;
+            grid-template-columns: minmax(0, 1fr);
+            gap: var(--section-gap);
         }
 
-        .new-post {
-            padding: 8px 10px;
-            border-radius: 5px;
-            font-weight: bold;
-            cursor: pointer;
-            background: var(--primary);
-            color: var(--on-primary);
-            box-shadow: 0 2px 0 0 var(--primary-edge);
-            border: none;
-            border-bottom: 1px solid var(--primary-edge);
-            transition: all .1s ease;
-        }
-
-        .new-post:hover {
-            background: var(--primary-hover);
-            border-bottom: 1px solid var(--primary-edge);
-            box-shadow: 0 2px 0 0 var(--primary-edge);
-        }
-
-        .new-post:active {
-            transform: translate(0, 3px);
-            box-shadow: none;
-        }
+        .primary-action { justify-self: start; }
     `];
 
     private readonly authorId = Number(new URL(window.location.href).searchParams.get('id')) || currentUser().id;
@@ -79,27 +57,31 @@ export default class XProfilePage extends XElement {
 
     render() {
         return html`
-            <h3>Profile</h3>
+            <section>
+                <h3>Profile</h3>
 
-            ${this._user !== undefined ? html`<x-profile .user="${this._user}"></x-profile>` : this.request.feedback(this.loadUser)}
+                ${this._user !== undefined ? html`<x-profile .user="${this._user}"></x-profile>` : this.request.feedback(this.loadUser)}
+            </section>
 
             ${this._user && this._user.id !== currentUser().id ? html`
-                <a class="new-post" data-navigate href="/messages?id=${this._user.id}">Message</a>
+                <a class="primary-action" data-navigate href="/messages?id=${this._user.id}">Message</a>
             ` : ''}
 
-            <div class="posts-header">
-                <h3>Posts</h3>
-                ${currentUser().id === this._user?.id ? html`<button @click="${() => this.postFormModal.show()}" class="new-post">New</button>` : ''}
-            </div>
+            <section>
+                <div class="section-heading">
+                    <h3>Posts</h3>
+                    ${currentUser().id === this._user?.id ? html`<button @click="${() => this.postFormModal.show()}" class="primary-action">New</button>` : ''}
+                </div>
 
-            <x-posts
-                .posts=${this.feed.posts}
-                .hasMore=${this.feed.hasMore && !this.feed.loading}
-                .error=${this.feed.error}
-                .loading=${this.feed.loading}
-                @posts:more=${this.feed.loadMore}
-                @post:deleted=${this.feed.remove}
-            ></x-posts>
+                <x-posts
+                    .posts=${this.feed.posts}
+                    .hasMore=${this.feed.hasMore && !this.feed.loading}
+                    .error=${this.feed.error}
+                    .loading=${this.feed.loading}
+                    @posts:more=${this.feed.loadMore}
+                    @post:deleted=${this.feed.remove}
+                ></x-posts>
+            </section>
 
             <x-modal class="post-form-modal" x-title="New post" hidden>
                 <x-post-form class="post-form" slot="content"></x-post-form>

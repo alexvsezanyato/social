@@ -9,8 +9,8 @@ export default class XPostContent extends XElement {
         :host {
             display: flex;
             flex-direction: column;
-            padding-block: 10px;
-            gap: 10px;
+            padding-block: var(--card-padding);
+            gap: var(--card-gap);
         }
 
         .text {

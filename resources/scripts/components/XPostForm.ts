@@ -20,19 +20,16 @@ export default class XPostForm extends XElement {
         }
 
         textarea {
-            line-height: 20px;
             resize: none;
             border: none;
-            font-family: Roboto, Arial, Tahoma;
             word-wrap: break-word;
-            line-height: 21px;
+            line-height: 20px;
             outline: none;
-            padding: 0;
             margin: 0;
             flex-grow: 1;
             overflow-x: hidden;
-            overflow-y: scroll;
-            padding: 10px;
+            overflow-y: auto;
+            padding: var(--card-padding);
             min-height: 150px;
             max-height: 500px;
             width: 100%;
@@ -64,6 +61,12 @@ export default class XPostForm extends XElement {
             overflow: hidden;
         }
 
+        .submit-row {
+            display: flex;
+            justify-content: flex-end;
+            padding: var(--card-padding);
+        }
+
         .pictures {
             display: grid;
             grid-template-columns: 1fr 1fr 1fr;
@@ -77,13 +80,13 @@ export default class XPostForm extends XElement {
             display: flex;
             justify-content: flex-end;
             background-size: contain;
-            border-radius: 3%;
+            border-radius: var(--card-radius);
             padding: 5px;
             border: 1px solid var(--border);
         }
 
         .picture .action {
-            background-color: rgba(0, 0, 0, .6);
+            background-color: var(--overlay);
             color: var(--on-primary);
             opacity: 0;
         }
@@ -128,7 +131,7 @@ export default class XPostForm extends XElement {
                 ${this.documents.length !== 0 ? html`<div>
                     <div class="documents">
                         <div class="document">
-                            <div class="info" style="padding-left: 10px">${this.documents.length} document(s) to upload</div>
+                            <div class="info" style="padding-left: var(--card-padding)">${this.documents.length} document(s) to upload</div>
                             <x-action @click="${() => this.documents = []}" x-icon="trash"></x-action>
                         </div>
 
@@ -141,7 +144,9 @@ export default class XPostForm extends XElement {
             </div>
 
             ${this.request.feedback()}
-            <x-action @click="${this.send}" x-text="Post" x-align="center" class="submit"></x-action>
+            <div class="submit-row">
+                <button type="button" class="primary-action" ?disabled=${this.request.pending} @click=${this.send}>Post</button>
+            </div>
         `;
     }
 

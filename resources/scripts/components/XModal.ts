@@ -13,8 +13,8 @@ export default class XModal extends XElement {
             width: 100%;
             height: 100%;
 
-            overflow-y: scroll;
-            background: rgba(0, 0, 0, .6);
+            overflow-y: auto;
+            background: var(--overlay);
         }
 
         .wrapper {
@@ -29,9 +29,9 @@ export default class XModal extends XElement {
         .window {
             flex: 1 1 100%;
             background: var(--surface);
-            border-radius: 5px;
-            max-width: 500px;
-            margin: 30px;
+            border-radius: var(--card-radius);
+            max-width: var(--page-width);
+            margin: var(--page-padding);
             display: flex;
             flex-direction: column;
             align-items: stretch;
@@ -44,8 +44,8 @@ export default class XModal extends XElement {
             display: flex;
             justify-content: space-between;
             align-items: center;
-            padding-left: 11px;
-            font-family: Arial;
+            padding-left: var(--card-padding);
+            font-size: var(--heading-size);
             font-weight: bold;
         }
     `];

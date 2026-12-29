@@ -19,27 +19,26 @@ export default class XFriend extends XBlock {
     private readonly request = new RequestState(this);
 
     static styles?: CSSResultGroup = [XBlock.styles, css`
-        :host { padding: 10px; overflow-wrap: anywhere; }
+        :host { padding: var(--card-padding); overflow-wrap: anywhere; }
         header, a, .facts, .facts span, .tags, .tag { display: flex; align-items: center; }
-        header, a { gap: 8px; }
+        header, a { gap: var(--item-gap); }
         a { flex: 1; min-width: 0; }
         a:hover strong { text-decoration: underline; }
         .avatar {
             display: grid;
             place-items: center;
-            flex: 0 0 32px;
-            height: 32px;
+            flex: 0 0 var(--avatar-size);
+            height: var(--avatar-size);
             border-radius: 50%;
             color: var(--link);
             background: var(--hover);
-            font-size: 13px;
             font-weight: 600;
         }
         strong { display: block; font-size: inherit; color: var(--link); }
-        small { display: block; margin-top: 2px; font-size: 12px; color: var(--muted); }
+        small { display: block; margin-top: 2px; font-size: var(--caption-size); color: var(--muted); }
         button {
             border: 0;
-            border-radius: 5px;
+            border-radius: var(--control-radius);
             padding: 0;
             background: var(--success-bg);
             color: var(--success);
@@ -51,12 +50,12 @@ export default class XFriend extends XBlock {
         button.remove { color: var(--muted); background: transparent; }
         button.remove:hover { background: var(--hover); color: var(--error); }
         button:disabled { opacity: .5; cursor: wait; }
-        .facts, .tags { flex-wrap: wrap; margin-top: 7px; gap: 4px; }
-        .facts { color: var(--muted); column-gap: 10px; }
+        .facts, .tags { flex-wrap: wrap; margin-top: var(--item-gap); gap: 4px; }
+        .facts { color: var(--muted); column-gap: var(--card-gap); }
         .facts span { gap: 4px; min-width: 0; }
         wa-icon { flex-shrink: 0; }
-        p { margin: 6px 0 0; line-height: 1.35; white-space: pre-wrap; }
-        .tag { gap: 4px; padding: 2px 6px; border-radius: 9px; font-size: 12px; background: var(--page); }
+        p { margin: var(--item-gap) 0 0; line-height: 1.35; white-space: pre-wrap; }
+        .tag { gap: 4px; padding: 2px 6px; border-radius: 9px; font-size: var(--caption-size); background: var(--page); }
         .shared { background: var(--success-bg); color: var(--success); }
     `];
 

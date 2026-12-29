@@ -7,12 +7,14 @@ export default abstract class XAuthPage extends XElement {
     static styles?: CSSResultGroup = [XElement.styles, css`
         :host {
             width: 100%;
+            box-sizing: border-box;
+            padding: 56px var(--page-padding);
             min-height: 100dvh;
             display: flex;
             flex-direction: column;
             justify-content: center;
             align-items: center;
-            gap: 10px;
+            gap: var(--card-gap);
         }
 
         .link {
@@ -23,29 +25,29 @@ export default abstract class XAuthPage extends XElement {
             background: var(--surface);
             display: flex;
             flex-direction: column;
-            gap: 10px;
+            gap: var(--card-gap);
             box-shadow: 0 15px 50px 0 var(--shadow);
-            border: 1px solid var(--divider);
-            padding: 15px;
-            border-radius: 8px;
-            width: 300px;
+            border: 1px solid var(--border);
+            padding: var(--page-padding);
+            border-radius: var(--card-radius);
+            width: min(300px, 100%);
             text-align: center;
-            font-size: 20px;
         }
 
         .form .title {
+            font-size: 20px;
             font-weight: bold;
         }
 
-        .form input, .form .submit {
-            padding: 10px;
-            border-radius: 5px;
-            border: 1px solid var(--border);
+        .form input, .form .primary-action {
+            padding: var(--card-padding);
             width: 100%;
-            font-size: 13px;
-            cursor: pointer;
-            font-family: "Times New Roman", Times, serif;
             font-size: 16px;
+        }
+
+        .form input {
+            border: 1px solid var(--border);
+            border-radius: var(--control-radius);
         }
 
         .form input:hover:not(:focus) {
@@ -56,30 +58,8 @@ export default abstract class XAuthPage extends XElement {
             border-color: var(--muted);
         }
 
-        .form .submit {
-            color: var(--on-primary);
-            background: var(--primary);
-            border: none;
-            box-shadow: 0 3px 0 var(--primary-edge);
-            transition: all .1s ease;
-        }
-
-        .form .submit:enabled:hover {
-            background: var(--primary-hover);
-        }
-
-        .form .submit:enabled:active {
-            transform: translate(0, 3px);
-            box-shadow: none;
-        }
-
-        .submit:disabled {
-            opacity: .7;
-            cursor: wait;
-        }
-
         [role=alert], [role=status] {
-            font: 14px/1.4 Arial, sans-serif;
+            line-height: 1.4;
             color: var(--error);
         }
 
@@ -113,7 +93,7 @@ export default abstract class XAuthPage extends XElement {
                     <input name="age" required type="number" min="14" placeholder="Age" ?readonly=${this.pending}>
                 ` : ''}
                 <div role="alert">${this.error}</div>
-                <button class="submit" type="submit" ?disabled=${this.pending}>
+                <button class="primary-action" type="submit" ?disabled=${this.pending}>
                     ${this.pending ? (register ? 'Creating account…' : 'Logging in…') : 'Submit'}
                 </button>
             </form>

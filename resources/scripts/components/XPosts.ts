@@ -11,7 +11,7 @@ export default class XPosts extends XElement {
         :host {
             display: flex;
             flex-direction: column;
-            gap: 10px;
+            gap: var(--card-gap);
         }
     `];
 

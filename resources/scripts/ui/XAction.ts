@@ -9,7 +9,7 @@ export default class XAction extends XElement {
             display: flex;
             align-items: center;
             margin: 4px;
-            border-radius: 5px;
+            border-radius: var(--control-radius);
             height: 25px;
             cursor: pointer;
         }
@@ -24,7 +24,7 @@ export default class XAction extends XElement {
 
         .icon {
             margin: 0;
-            border-radius: 5px;
+            border-radius: var(--control-radius);
         }
 
         .text {

@@ -1,12 +1,8 @@
-@import url("/css/fonts.css");
-
 * {
     box-sizing: border-box;
 }
 
 body {
-    font-family: Roboto, Arial, Tahoma;
-    font-size: 13px;
     padding: 0;
     margin: 0;
     display: flex;
@@ -48,7 +44,7 @@ body > .wrapper {
 .account {
     display: flex;
     align-items: center;
-    gap: 9px;
+    gap: var(--item-gap);
     padding: 0 4px 16px;
     margin-bottom: 8px;
     border-bottom: 1px solid var(--divider);
@@ -57,8 +53,8 @@ body > .wrapper {
 .account .avatar {
     display: grid;
     place-items: center;
-    flex: 0 0 34px;
-    height: 34px;
+    flex: 0 0 var(--avatar-size);
+    height: var(--avatar-size);
     border-radius: 50%;
     color: var(--success);
     background: var(--success-bg);
@@ -80,7 +76,7 @@ body > .wrapper {
     display: none;
     cursor: pointer;
     border: 0;
-    border-radius: 6px;
+    border-radius: var(--control-radius);
     width: 32px;
     height: 32px;
     color: var(--text);
@@ -95,7 +91,7 @@ header a {
     gap: 12px;
     min-height: 40px;
     padding: 0 12px;
-    border-radius: 7px;
+    border-radius: var(--control-radius);
     color: var(--text);
     font-weight: 600;
     text-decoration: none;
@@ -150,7 +146,7 @@ header a:active {
     header > .menu-toggle {
         position: fixed;
         top: 10px;
-        left: 15px;
+        left: var(--page-padding);
         z-index: 1;
         box-shadow: 0 1px 6px var(--shadow);
     }
@@ -165,7 +161,7 @@ header a:active {
 }
 
 main {
-    padding: 15px;
+    padding: var(--page-padding);
     display: flex;
     flex-direction: column;
     align-items: center;
@@ -176,7 +172,7 @@ main[tabindex="-1"]:focus {
 }
 
 main > * {
-    width: 500px;
+    width: var(--page-width);
     max-width: 100%;
 }
 

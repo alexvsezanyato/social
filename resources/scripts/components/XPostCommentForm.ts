@@ -14,7 +14,7 @@ export default class XPostCommentForm extends XElement {
             align-items: center;
             padding: 4px 4px 4px 13px;
             background: var(--page);
-            border-radius: 9px;
+            border-radius: var(--card-radius);
         }
 
         .input {
@@ -34,7 +34,7 @@ export default class XPostCommentForm extends XElement {
             padding: 0;
             background: transparent;
             color: var(--success);
-            border-radius: 7px;
+            border-radius: var(--control-radius);
             cursor: pointer;
         }
 

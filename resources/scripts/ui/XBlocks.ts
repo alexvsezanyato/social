@@ -8,7 +8,7 @@ export default class XBlocks extends XElement {
         :host {
             display: flex;
             flex-direction: column;
-            gap: 10px;
+            gap: var(--card-gap);
         }
     `];
 

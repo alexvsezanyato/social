@@ -14,6 +14,50 @@ export default class XElement extends LitElement {
             display: block;
         }
 
+        h3 {
+            font-size: var(--heading-size);
+            line-height: 1.25;
+            margin: 0 0 var(--heading-gap);
+        }
+
+        .section-heading {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: var(--item-gap);
+            margin-bottom: var(--heading-gap);
+        }
+
+        .section-heading h3 { margin: 0; }
+
+        button, input, textarea { font: inherit; }
+
+        .primary-action {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            min-height: var(--action-height);
+            padding: 0 var(--card-padding);
+            border: none;
+            border-radius: var(--control-radius);
+            background: var(--primary);
+            color: var(--on-primary);
+            box-shadow: 0 3px 0 var(--primary-edge);
+            font-weight: bold;
+            cursor: pointer;
+            transition: background-color .1s ease, transform .1s ease, box-shadow .1s ease;
+        }
+
+        .primary-action:not(:disabled):hover { background: var(--primary-hover); }
+        .primary-action:not(:disabled):active {
+            transform: translateY(3px);
+            box-shadow: none;
+        }
+        .primary-action:disabled { opacity: .55; cursor: wait; }
+        @media (prefers-reduced-motion: reduce) {
+            .primary-action { transition: none; }
+        }
+
         input, textarea {
             color: var(--text);
             background-color: var(--field);
@@ -41,8 +85,8 @@ export default class XElement extends LitElement {
 
         .request-error {
             color: var(--error);
-            padding: 8px 10px;
-            font-size: 13px;
+            padding: var(--item-gap) var(--card-padding);
+            font-size: var(--text-size);
             flex-basis: 100%;
             overflow-wrap: anywhere;
         }

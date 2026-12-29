@@ -18,7 +18,7 @@ export default class XDocuments extends XElement {
             align-items: center;
             max-width: 100%;
             padding: 0 10px 0 2px;
-            border-radius: 7px;
+            border-radius: var(--control-radius);
             background: var(--page);
             color: var(--link);
         }

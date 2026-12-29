@@ -21,7 +21,7 @@ export default class XDropdownItem extends XElement {
         }
 
         .text:not(:empty) {
-            padding-left: 10px;
+            padding-left: var(--card-padding);
         }
     `];
 

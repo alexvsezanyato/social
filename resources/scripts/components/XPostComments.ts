@@ -11,7 +11,7 @@ export default class XPostComments extends XElement {
         :host {
             display: flex;
             flex-direction: column;
-            gap: 8px;
+            gap: var(--item-gap);
         }
     `];
 
