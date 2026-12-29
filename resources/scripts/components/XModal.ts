@@ -45,7 +45,7 @@ export default class XModal extends XElement {
             justify-content: space-between;
             align-items: center;
             padding-left: var(--card-padding);
-            font-size: var(--heading-size);
+            font-size: var(--text-size);
             font-weight: bold;
         }
     `];

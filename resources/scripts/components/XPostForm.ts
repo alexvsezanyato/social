@@ -26,7 +26,7 @@ export default class XPostForm extends XElement {
             line-height: 20px;
             outline: none;
             margin: 0;
-            flex-grow: 1;
+            display: block;
             overflow-x: hidden;
             overflow-y: auto;
             padding: var(--card-padding);
