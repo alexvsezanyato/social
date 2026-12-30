@@ -29,14 +29,13 @@ type BotInfo struct {
 }
 
 type Catalog struct {
-	list     []BotInfo
-	bots     map[string]*Bot
-	legacyID string
+	list []BotInfo
+	bots map[string]*Bot
 }
 
 var validID = regexp.MustCompile("^[a-z][a-z0-9_-]{0,63}$")
 
-func loadCatalog(dir string, config io.Reader) (*Catalog, error) {
+func loadCatalog(config io.Reader) (*Catalog, error) {
 	var defs []Definition
 	decoder := json.NewDecoder(config)
 	decoder.DisallowUnknownFields()
@@ -46,11 +45,7 @@ func loadCatalog(dir string, config io.Reader) (*Catalog, error) {
 	if decoder.Decode(new(any)) != io.EOF || defs == nil {
 		return nil, fmt.Errorf("expected an array of bots")
 	}
-	c := &Catalog{list: []BotInfo{}, bots: make(map[string]*Bot), legacyID: "claude"}
-	if os.Getenv("BOT_PROVIDER") == "ollama" {
-		c.legacyID = "gemma"
-	}
-	local, cloud := make(chan struct{}, 1), make(chan struct{}, 8)
+	c := &Catalog{list: []BotInfo{}, bots: make(map[string]*Bot)}
 	for _, d := range defs {
 		d.Name = strings.TrimSpace(d.Name)
 		d.Model = strings.TrimSpace(d.Model)
@@ -58,17 +53,17 @@ func loadCatalog(dir string, config io.Reader) (*Catalog, error) {
 			return nil, fmt.Errorf("invalid name, invalid or duplicate id %q", d.ID)
 		}
 		client := &http.Client{CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }}
-		b := &Bot{dir: dir, BotInfo: BotInfo{ID: d.ID, Name: d.Name, Kind: d.Provider, Model: d.Model}}
+		b := &Bot{BotInfo: BotInfo{ID: d.ID, Name: d.Name, Kind: d.Provider, Model: d.Model}}
 		switch d.Provider {
 		case "ollama":
-			b.slots = local
+
 			b.Model = cmp.Or(d.Model, "gemma3:1b")
 			base := cmp.Or(strings.TrimSpace(os.Getenv("OLLAMA_BASE_URL")), "http://127.0.0.1:11434")
 			o := newOllama(client, base, b.Model)
 			o.system = d.System
 			b.provider = o
 		case "anthropic":
-			b.slots = cloud
+
 			b.Model = cmp.Or(d.Model, strings.TrimSpace(os.Getenv("ANTHROPIC_MODEL")), "claude-haiku-5-5")
 			if key := strings.TrimSpace(os.Getenv("ANTHROPIC_API_KEY")); key != "" {
 				b.provider = Claude{client: client, endpoint: "https://api.anthropic.com/v1/messages", key: key, model: b.Model, system: d.System}
@@ -91,6 +86,10 @@ func fail(w http.ResponseWriter, code int, msg string) {
 func (c *Catalog) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Content-Type", "application/json")
 	w.Header().Set("Cache-Control", "private, no-store")
+	if r.URL.Path == "/internal/bots" && r.Method == "GET" {
+		json.NewEncoder(w).Encode(c.list)
+		return
+	}
 	id, err := strconv.ParseUint(r.Header.Get("X-User-Id"), 10, 63)
 	if err != nil || id == 0 {
 		fail(w, 401, "Log in to chat.")
@@ -100,28 +99,5 @@ func (c *Catalog) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		json.NewEncoder(w).Encode(c.list)
 		return
 	}
-	if r.URL.Path == "/api/bot/conversations" {
-		key := r.URL.Query().Get("bot")
-		b := c.bots[key]
-		if b == nil {
-			fail(w, 404, "Bot not found.")
-			return
-		}
-		b.dialogs(w, r, id)
-		return
-	}
-	if r.URL.Path != "/api/bot/messages" {
-		fail(w, 404, "Not found.")
-		return
-	}
-	key := r.URL.Query().Get("bot")
-	if key == "" || key == "1" {
-		key = c.legacyID
-	}
-	b := c.bots[key]
-	if b == nil {
-		fail(w, 404, "Bot not found.")
-		return
-	}
-	b.conversation(w, r, id)
+	fail(w, 404, "Not found.")
 }

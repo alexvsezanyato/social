@@ -120,11 +120,7 @@ export default class XMessagesPage extends XElement {
     connectedCallback() {
         super.connectedCallback();
         this.toggleAttribute('data-chat', Boolean(this.botId || this.peerId));
-        if (this.botId) {
-            this.refresh();
-            return;
-        }
-        if (!this.peerId) this.loadBots();
+        if (!this.peerId && !this.botId) this.loadBots();
         document.querySelector('header a[href="/messages"]')?.classList.remove('has-messages');
         events.addEventListener('sync', this.onSync);
         events.addEventListener('offline', this.onOffline);
@@ -132,6 +128,8 @@ export default class XMessagesPage extends XElement {
     }
 
     disconnectedCallback() {
+        clearTimeout(this.replyTimer);
+        this.replyTimer = undefined;
         this.composerObserver.disconnect();
         cancelAnimationFrame(this.composerFrame);
         events.removeEventListener('sync', this.onSync);
@@ -141,6 +139,7 @@ export default class XMessagesPage extends XElement {
 
     private onSync = () => {
         this.offline = false;
+        if (!this.peerId && !this.botId) this.loadBots();
         this.refresh();
     };
 
@@ -162,15 +161,19 @@ export default class XMessagesPage extends XElement {
     }
 
     private async refresh() {
-        if (this.syncing) {
+        if (this.syncing || this.sending) {
             this.pending = true;
             return;
         }
         this.syncing = true;
         try {
             if (this.botId) {
-                this.bot = await getBotConversation(this.botId, this.botConversationId || undefined);
-                this.scrollToEnd();
+                const version = this.version;
+                const page = await getBotConversation(this.botId, this.botConversationId || undefined);
+                if (version !== this.version) return;
+                const thread = this.shadowRoot.querySelector('.thread');
+                this.mergeBot(page);
+                if (!thread || thread.scrollHeight - thread.scrollTop - thread.clientHeight < 60) this.scrollToEnd();
             } else if (this.peerId) {
                 const [peer, page] = await Promise.all([this.peer ?? getUser(this.peerId), getMessages(this.peerId)]);
                 this.peer = peer;
@@ -194,11 +197,33 @@ export default class XMessagesPage extends XElement {
         } finally {
             this.loading = false;
             this.syncing = false;
-            if (this.pending && this.isConnected) {
+            if (this.pending && !this.sending && this.isConnected) {
                 this.pending = false;
                 this.refresh();
             }
         }
+    }
+
+    private version = 0;
+    private submission?: {draft: string, key: string};
+
+    private get waiting() {
+        const status = this.bot?.messages.at(-1)?.status;
+        return status === 'queued' || status === 'processing';
+    }
+
+    private mergeBot(page: BotConversation, earlier = false) {
+        const current = this.bot?.messages ?? [];
+        const last = current.at(-1);
+        if (earlier || !last || (page.messages.length === 50 && page.messages[0].id > last.id)) {
+            this.older = page.messages.length === 50;
+            if (!earlier) {
+                this.bot = page;
+                return;
+            }
+        }
+        const byId = new Map([...current, ...page.messages].map(item => [item.id, item]));
+        this.bot = {...(earlier ? this.bot : page), messages: [...byId.values()].sort((a,b) => a.id - b.id)};
     }
 
     private mergeMessages(items: Message[]) {
@@ -216,6 +241,12 @@ export default class XMessagesPage extends XElement {
         if (this.loadingOlder) return;
         this.loadingOlder = true;
         try {
+            if (this.bot) {
+                const page = await getBotConversation(this.bot.id, this.botConversationId || undefined, this.bot.messages[0].id);
+                this.mergeBot(page, true);
+                this.error = '';
+                return;
+            }
             const page = await getMessages(this.peerId, this.messages[0].id);
             this.error = '';
             this.mergeMessages(page);
@@ -229,25 +260,50 @@ export default class XMessagesPage extends XElement {
 
     private async send(event: Event) {
         event.preventDefault();
-        if (this.sending || this.dialogBusy || !this.draft.trim() || (this.botId && !this.bot?.configured)) return;
+        if (this.sending || this.waiting || this.dialogBusy || !this.draft.trim() || (this.botId && !this.bot?.configured)) return;
+        if (this.submission?.draft !== this.draft) {
+            const key = Array.from(crypto.getRandomValues(new Uint32Array(4))).join('-');
+            this.submission = {draft: this.draft, key};
+        }
+        this.version++;
         this.sending = true;
         this.sendError = '';
         try {
             if (this.botId) {
                 this.scrollToEnd();
-                this.bot = await sendToBot(this.draft, this.bot, this.botConversationId || undefined);
+                this.mergeBot(await sendToBot(this.draft, this.bot, this.submission.key, this.botConversationId || undefined));
             } else {
-                this.mergeMessages([await sendMessage(this.peerId, this.draft)]);
+                this.mergeMessages([await sendMessage(this.peerId, this.draft, this.submission.key)]);
             }
+            this.submission = undefined;
             this.draft = '';
             this.scrollToEnd();
         } catch (error) {
             this.sendError = apiError(error, 'Could not send your message. Please try again.');
         } finally {
             this.sending = false;
+            if (this.pending && this.isConnected && !this.syncing) {
+                this.pending = false;
+                this.refresh();
+            }
             await this.updateComplete;
             this.shadowRoot.querySelector('textarea')?.focus();
         }
+    }
+
+    private async retryReply() {
+        const last = this.bot?.messages.at(-1);
+        if (!this.bot || last?.status !== 'failed' || !last.attempt || this.dialogBusy || this.sending) return;
+        this.dialogBusy = true;
+        this.sendError = '';
+        this.version++;
+        try {
+            const retry = {retry: last.id, attempt: last.attempt};
+            await sendToBot(retry, this.bot, `retry-${last.id}-${last.attempt}`, this.botConversationId || undefined);
+            await this.refresh();
+        } catch (error) {
+            this.sendError = apiError(error, 'Could not retry the reply.');
+        } finally { this.dialogBusy = false; }
     }
 
     private async createDialog(bot: BotInfo) {
@@ -270,7 +326,7 @@ export default class XMessagesPage extends XElement {
         this.dialogError = '';
         try {
             const renamed = await renameBotDialog(bot.id, bot.conversationId, title);
-            this.bot = {...bot, title: renamed.title};
+            this.bot = {...this.bot, title: renamed.title};
         } catch (error) {
             this.dialogError = apiError(error, 'Could not rename conversation.');
         } finally { this.dialogBusy = false; }
@@ -305,12 +361,12 @@ export default class XMessagesPage extends XElement {
             }
             rows.sort((a,b) => Number(b.key.startsWith('bot-')) - Number(a.key.startsWith('bot-')));
         } else {
-            for (const {id, title, bot, updatedAt} of this.dialogs) {
+            for (const {id, title, bot, updatedAt, preview} of this.dialogs) {
                 if (!matches([title, bot.name, bot.model].join(' '))) continue;
                 rows.push({key: bot.id + ':' + id, date: updatedAt, view: html`
                     <a class="contact" data-navigate href="/messages?bot=${bot.id}&conversation=${id}">
                         <x-avatar aria-hidden="true">AI</x-avatar>
-                        <span class="summary"><strong>${title}</strong><small>${bot.name} · ${bot.model}</small></span>
+                        <span class="summary"><strong>${title}</strong><small>${bot.name} · ${preview || bot.model}</small></span>
                         <time>${time.format(new Date(updatedAt))}</time>
                     </a>`});
             }
@@ -350,6 +406,7 @@ export default class XMessagesPage extends XElement {
     private botConversation(bot: BotConversation) {
         const local = bot.provider === 'ollama';
         const name = bot.name;
+        const last = bot.messages.at(-1);
         return html`<x-block class="panel chat">
             <div class="heading">
                 <a data-navigate href="/messages" class="back">← All</a>
@@ -363,6 +420,7 @@ export default class XMessagesPage extends XElement {
                 ? 'This chat runs on the server using Ollama.'
                 : 'Messages in this chat and recent context are sent to Anthropic.'}</p>
             <div class="thread" role="log" aria-label="Chat with ${name}">
+                ${this.older ? html`<button class="text-action older" ?disabled=${this.loadingOlder} @click=${this.loadOlder}>Earlier messages</button>` : ''}
                 ${!bot.configured ? html`<p role="status">${name} is not configured. Ask the administrator to set the API key.</p>` : ''}
                 ${bot.configured && !bot.messages.length && !this.sending ? html`<p>Ask a question.</p>` : ''}
                 ${bot.messages.map(m => html`
@@ -370,10 +428,11 @@ export default class XMessagesPage extends XElement {
                         <div>${m.text}</div>
                         <time datetime=${m.createdAt}>${time.format(new Date(m.createdAt))}</time>
                     </article>`)}
-                ${this.sending ? html`
-                    <article class="mine"><div>${this.draft}</div></article>
-                    <p role="status">${name} is typing…</p>
-                ` : ''}
+                ${this.sending ? html`<article class="mine"><div>${this.draft}</div></article>` : ''}
+                ${this.waiting ? html`<p role="status">${last.status === 'queued' ? 'Waiting for a reply…' : name + ' is typing…'}</p>` : ''}
+                ${last?.status === 'failed' ? html`<p role="alert">${last.error}
+                    <button class="text-action" ?disabled=${this.dialogBusy || this.sending || !bot.configured}
+                        @click=${this.retryReply}>Retry</button></p>` : ''}
             </div>
             ${bot.configured ? this.composer() : ''}
         </x-block>`;
@@ -399,7 +458,19 @@ export default class XMessagesPage extends XElement {
         bar.scrollTop = field.scrollTop;
     }
 
+    private replyTimer?: ReturnType<typeof setTimeout>;
+
     protected updated() {
+        // Recover a missed SSE event even if the stream stays open.
+        if (this.waiting && !this.replyTimer) {
+            this.replyTimer = setTimeout(() => {
+                this.replyTimer = undefined;
+                if (this.isConnected && this.waiting) this.refresh();
+            }, 10000);
+        } else if (!this.waiting) {
+            clearTimeout(this.replyTimer);
+            this.replyTimer = undefined;
+        }
         const field = this.shadowRoot.querySelector('textarea');
         if (!field) return;
         this.composerObserver.observe(field);
@@ -430,7 +501,7 @@ export default class XMessagesPage extends XElement {
                   <div class="message-scroll" aria-hidden="true" tabindex="-1" @scroll=${this.syncScroll}><span></span></div>
                 </div>
                 <button class="icon-action send" type="submit" aria-label="Send message" title="Send message"
-                    ?disabled=${this.sending || this.dialogBusy || !this.draft.trim()}>
+                    ?disabled=${this.sending || this.waiting || this.dialogBusy || !this.draft.trim()}>
                     <x-icon x-name="paper-plane"></x-icon>
                 </button>
             </form>

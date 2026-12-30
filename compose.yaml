@@ -10,6 +10,7 @@ services:
       - php
       - events
       - bot
+      - messaging
     networks:
       - social.network
   php:
@@ -30,17 +31,48 @@ services:
     command: ["UNIX-LISTEN:/bridge/ollama.sock,fork,unlink-early,mode=0666", "TCP:127.0.0.1:11434"]
     volumes:
       - ollama-socket:/bridge
+  rabbitmq:
+    image: rabbitmq:4.2-alpine
+    hostname: rabbitmq
+    restart: unless-stopped
+    environment:
+      RABBITMQ_DEFAULT_USER: messaging
+      RABBITMQ_DEFAULT_PASS: ${RABBITMQ_PASSWORD:-social-dev}
+    volumes:
+      - rabbit-data:/var/lib/rabbitmq
+    networks: [social.network]
+  messaging:
+    build: ./messaging
+    restart: unless-stopped
+    depends_on: [postgres, rabbitmq, bot]
+    environment:
+      <<: &queue
+        WORKER_TOKEN: ${WORKER_TOKEN:-social-worker-dev}
+        RABBITMQ_URL: amqp://messaging:${RABBITMQ_PASSWORD:-social-dev}@rabbitmq:5672/
+      DATABASE_URL: postgres://social:social@postgres/social?sslmode=disable
+      BOT_PROVIDER: ${BOT_PROVIDER:-anthropic}
+    volumes:
+      - bot-history:/legacy:ro
+    networks: [social.network]
   bot:
     build: ./bot
     restart: unless-stopped
-    environment:
-      BOT_PROVIDER: ${BOT_PROVIDER:-anthropic}
+    environment: &providers
       OLLAMA_BASE_URL: ${OLLAMA_BASE_URL:-unix:///bridge/ollama.sock}
       ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
       ANTHROPIC_MODEL: ${ANTHROPIC_MODEL:-}
     volumes:
       - ./bot/config:/config:ro
-      - bot-history:/data
+    networks: [social.network]
+  bot-worker:
+    build: ./bot
+    command: ["worker"]
+    restart: unless-stopped
+    depends_on: [rabbitmq, messaging]
+    environment:
+      <<: [*providers, *queue]
+    volumes:
+      - ./bot/config:/config:ro
       - ollama-socket:/bridge:ro
     networks:
       - social.network
@@ -71,6 +103,7 @@ networks:
   social.network:
     driver: bridge
 volumes:
+  rabbit-data:
   bot-history:
   ollama-socket:
   postgresql:

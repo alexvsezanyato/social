@@ -16,6 +16,8 @@ before(async () => {
         optimizeDeps: {noDiscovery: true},
     });
     ({http} = await server.ssrLoadModule('/services/http-client.ts'));
+    globalThis.CSS = {supports: () => true};
+    globalThis.ResizeObserver = class { observe() {} disconnect() {} };
     globalThis.document = {body: {dataset: {currentUser: JSON.stringify(viewer)}}};
     globalThis.window = {location: {href: 'http://local/'}};
 
@@ -122,6 +124,16 @@ test('forms dispatch the POST response without a second request', async () => {
     assert.deepEqual(results, [post, comment]);
 });
 
+function settingsForm(t, name) {
+    const form = {public: name};
+    const original = globalThis.FormData;
+    globalThis.FormData = class extends Map {
+        constructor(fields) { super(Object.entries(fields)); }
+    };
+    t.after(() => { globalThis.FormData = original; });
+    return {currentTarget: form, preventDefault() {}};
+}
+
 test('settings keep rejected input and show the reason until the user edits it', async t => {
     t.mock.method(console, 'error', () => {});
     const message = '“?” is not allowed. Use only English letters, digits and spaces.';
@@ -135,18 +147,20 @@ test('settings keep rejected input and show the reason until the user edits it',
     };
 
     const page = new Settings();
-    page.onNameInput({target: {value: 'MYNAME?'}});
-    await page.save();
-    assert.ok(page.render().values.includes(message));
-    assert.equal(page._publicName, 'MYNAME?');
-    assert.equal(new Settings()._publicName, viewer.public);
+    const event = settingsForm(t, 'MYNAME?');
+    page.onInput(event);
+    await page.save(event);
+    assert.ok(page._error === message);
+    assert.equal(event.currentTarget.public, 'MYNAME?');
+    assert.equal((await server.ssrLoadModule('/states.ts')).currentUser().public, viewer.public);
 
-    page.onNameInput({target: {value: 'MYNAME'}});
-    assert.ok(!page.render().values.includes(message));
-    await page.save();
+    event.currentTarget.public = 'MYNAME';
+    page.onInput(event);
+    assert.ok(page._error === '');
+    await page.save(event);
     assert.equal(page._status, 'saved');
-    assert.equal(new Settings()._publicName, 'MYNAME');
-    page.onNameInput({target: {value: 'Other'}});
+    assert.equal((await server.ssrLoadModule('/states.ts')).currentUser().public, 'MYNAME');
+    page.onInput(event);
     assert.equal(page._status, 'idle');
 });
 
@@ -154,11 +168,11 @@ test('the saved notice expires 2.5 seconds after the most recent save', async t 
     t.mock.timers.enable({apis: ['setTimeout']});
     http.defaults.adapter = async () => ({status: 204});
     const page = new Settings();
-
-    await page.save();
+    const event = settingsForm(t, 'Alice');
+    await page.save(event);
     t.mock.timers.tick(2000);
     assert.equal(page._status, 'saved');
-    await page.save();
+    await page.save(event);
     t.mock.timers.tick(500);
     assert.equal(page._status, 'saved');
     t.mock.timers.tick(2000);
@@ -169,7 +183,8 @@ test('settings explain connection failures and allow retrying', async t => {
     t.mock.method(console, 'error', () => {});
     http.defaults.adapter = async () => { throw new AxiosError('Network Error', 'ERR_NETWORK'); };
     const page = new Settings();
-    await page.save();
+    const event = settingsForm(t, 'Changed');
+    await page.save(event);
     assert.match(page._error, /connection/);
     assert.equal(page._status, 'idle');
 });
@@ -286,11 +301,13 @@ test('bot chat retains failed drafts and checks the provider without sending his
     const page = new Messages();
     Object.defineProperty(page, 'shadowRoot', {value: {querySelector: () => null}});
     Object.defineProperty(page, 'updateComplete', {value: Promise.resolve(true)});
-    const history = [{role: 'user', text: 'Hi'}, {role: 'assistant', text: 'Hello'}];
+    const keys = [];
+    const history = [{id: 1, role: 'user', text: 'Hi'}, {id: 2, role: 'assistant', text: 'Hello'}];
     http.defaults.adapter = async config => {
         calls.push(config.url);
         assert.equal(config.params.bot, 'gemma');
         if (config.method === 'get') return {data: {id: 'gemma', name: 'Gemma', provider: 'ollama', model: 'gemma3:1b', configured: true, messages: []}};
+        keys.push(config.headers.get('Idempotency-Key'));
         assert.deepEqual(JSON.parse(config.data), {text: 'Hi', provider: 'ollama'});
         if (calls.length === 2) throw new AxiosError('Network Error', 'ERR_NETWORK');
         return {data: {id: 'gemma', name: 'Gemma', provider: 'ollama', model: 'gemma3:1b', configured: true, messages: history}};
@@ -303,6 +320,8 @@ test('bot chat retains failed drafts and checks the provider without sending his
     await Promise.all([page.send(new Event('submit')), page.send(new Event('submit'))]);
     assert.equal(page.draft, '');
     assert.equal(page.sendError, '');
+    assert.ok(keys[0]);
+    assert.equal(keys[0], keys[1]);
     assert.deepEqual(page.bot.messages, history);
     assert.deepEqual(calls, Array(3).fill('/bot/messages'));
 });
@@ -338,4 +357,41 @@ test('inbox loads named bots independently from personal conversations', async (
     await page.loadBots();
     assert.equal(page.botListError, true);
     assert.deepEqual(page.contacts, [other]);
+});
+
+test('bot chat reconciles queued replies, retries the failed attempt and keeps older pages', async () => {
+    globalThis.location = new URL('http://local/messages?bot=gemma&conversation=test');
+    const page = new Messages();
+    Object.defineProperty(page, 'shadowRoot', {value: {querySelector: () => null}});
+    Object.defineProperty(page, 'updateComplete', {value: Promise.resolve(true)});
+    const bot = {id: 'gemma', provider: 'ollama', configured: true};
+    const prompt = {id: 51, role: 'user', text: 'Hi', status: 'queued', attempt: 1};
+    const history = Array.from({length: 50}, (_, i) => ({id: i + 1, text: String(i + 1)}));
+    history.push(prompt);
+    let retries = 0;
+    http.defaults.adapter = async config => {
+        if (config.method === 'post') {
+            assert.deepEqual(JSON.parse(config.data), {provider: 'ollama', retry: 51, attempt: 1});
+            retries++;
+            prompt.status = 'processing';
+            prompt.attempt++;
+        }
+        const messages = history.filter(m => !config.params.before || m.id < config.params.before).slice(-50);
+        return {data: { ...bot, messages: structuredClone(messages) }};
+    };
+    await page.refresh();
+    assert.equal(page.waiting, true);
+    await page.loadOlder();
+    prompt.status = 'failed';
+    await page.refresh();
+    assert.equal(page.waiting, false);
+    await Promise.all([page.retryReply(), page.retryReply()]);
+    assert.equal(retries, 1);
+    assert.equal(page.waiting, true);
+    prompt.status = 'done';
+    history.push({id: 52, role: 'assistant', text: 'Hello'});
+    await page.refresh();
+    await page.refresh();
+    assert.equal(page.waiting, false);
+    assert.deepEqual(page.bot.messages, history);
 });

@@ -8,9 +8,9 @@ import (
 	"testing"
 )
 
-func testCatalog(t *testing.T, dir, config string) *Catalog {
+func testCatalog(t *testing.T, config string) *Catalog {
 	t.Helper()
-	c, err := loadCatalog(dir, strings.NewReader(config))
+	c, err := loadCatalog(strings.NewReader(config))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -36,44 +36,37 @@ func TestOllamaConversation(t *testing.T) {
 		w.Write([]byte(`{"message":{"role":"assistant","content":"Local answer"},"done":true}`))
 	}))
 	defer upstream.Close()
-	dir := t.TempDir()
+
 	t.Setenv("ANTHROPIC_API_KEY", "not-for-ollama")
 	t.Setenv("ANTHROPIC_MODEL", "cloud-only")
 	t.Setenv("BOT_PROVIDER", "ollama")
 
 	t.Setenv("OLLAMA_BASE_URL", upstream.URL+"/")
-	catalog := testCatalog(t, dir, `[{"id":"gemma","name":"Gemma","provider":"ollama","model":"test-local"},{"id":"claude","name":"Claude","provider":"anthropic"}]`)
+	catalog := testCatalog(t, `[{"id":"gemma","name":"Gemma","provider":"ollama","model":"test-local"},{"id":"claude","name":"Claude","provider":"anthropic"}]`)
 	b := catalog.bots["gemma"]
-	w := call(b, "1", `{"text":"Hello","provider":"ollama"}`)
-	if w.Code != 200 || !strings.Contains(w.Body.String(), "Local answer") {
-		t.Fatal(w.Body.String())
+	r := catalog.generate(job{}, claim{Bot: b.ID, Provider: b.Kind, Messages: []Message{{Role: "user", Text: "Hello"}}})
+	if r.Text != "Local answer" || catalog.bots["claude"].Model != "cloud-only" {
+		t.Fatal(r)
 	}
-	cloud := catalog.bots["claude"]
-	if cloud.Model != "cloud-only" || strings.Contains(call(cloud, "1", "").Body.String(), "Local answer") {
-		t.Fatal("provider histories mixed")
-	}
-	if call(cloud, "1", `{"text":"private","provider":"ollama"}`).Code != 409 {
-		t.Fatal("stale tab sent to another provider")
-	}
-	if !strings.Contains(call(b, "1", "").Body.String(), "Local answer") {
-		t.Fatal("lost local history")
+	if catalog.generate(job{}, claim{Bot: "claude", Provider: "ollama"}).Error == "" {
+		t.Fatal("provider mismatch")
 	}
 }
 
 func TestOllamaErrors(t *testing.T) {
 	t.Setenv("BOT_PROVIDER", "ollama")
 	t.Setenv("ANTHROPIC_API_KEY", "")
-	for status, expected := range map[int]int{404: 422, 429: 429, 500: 502, 200: 502} {
+	for status, expected := range map[int]string{404: "not installed", 429: "Too many", 500: "Could not", 200: "Could not"} {
 		s := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 			w.WriteHeader(status)
 			w.Write([]byte(`{"done":false,"message":{"role":"assistant","content":"incomplete"}}`))
 		}))
 		t.Setenv("OLLAMA_BASE_URL", s.URL)
-		b := testCatalog(t, t.TempDir(), `[{"id":"gemma","name":"Gemma","provider":"ollama"}]`).bots["gemma"]
-		w := call(b, "1", `{"text":"Hi"}`)
+		b := testCatalog(t, `[{"id":"gemma","name":"Gemma","provider":"ollama"}]`).bots["gemma"]
+		r := (&Catalog{bots: map[string]*Bot{"gemma": b}}).generate(job{}, claim{Bot: "gemma", Provider: "ollama"})
 		s.Close()
-		if b.Model != "gemma3:1b" || w.Code != expected || strings.Contains(w.Body.String(), "incomplete") {
-			t.Fatalf("status %d: %d %s", status, w.Code, w.Body.String())
+		if b.Model != "gemma3:1b" || r.Text != "" || !strings.Contains(r.Error, expected) {
+			t.Fatal(status, r)
 		}
 	}
 }
