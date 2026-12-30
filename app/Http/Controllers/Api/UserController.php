@@ -62,9 +62,9 @@ class UserController
                         'message' => 'Public name must be 3 to 20 characters long.',
                     ], Response::HTTP_BAD_REQUEST);
                 }
-                if (preg_match('/[^a-zA-Z0-9 ]/u', $value, $invalid)) {
+                if (preg_match('/[^a-zA-Zа-яА-ЯёЁ0-9 ]/u', $value, $invalid)) {
                     return new JsonResponse([
-                        'message' => "“{$invalid[0]}” is not allowed. Use only English letters, digits and spaces.",
+                        'message' => "“{$invalid[0]}” is not allowed. Use only Russian or English letters, digits and spaces.",
                     ], Response::HTTP_BAD_REQUEST);
                 }
             } elseif ($length > $limits[$field]) {
