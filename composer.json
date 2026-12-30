@@ -20,7 +20,12 @@
         "vlucas/phpdotenv": "^5.6"
     },
     "scripts": {
-        "migrations": "./vendor/bin/doctrine-migrations"
+        "migrations": "./vendor/bin/doctrine-migrations",
+        "seed": "@php seed.php",
+        "delete:messages": "@php commands/dev/delete.php messages",
+        "delete:news": "@php commands/dev/delete.php news",
+        "delete:accounts": "@php commands/dev/delete.php accounts",
+        "delete:all": "@php commands/dev/delete.php all"
     },
     "require-dev": {
         "pestphp/pest": "^4.1",
