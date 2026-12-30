@@ -125,3 +125,59 @@ func TestSystemInstructions(t *testing.T) {
 		}
 	}
 }
+
+func TestNamedDialogContextAfterRenameAndRestart(t *testing.T) {
+	dir := t.TempDir()
+	const config = `[{"id":"gemma","name":"Gemma","provider":"ollama"}]`
+	c := testCatalog(t, dir, config)
+	create := func() string {
+		t.Helper()
+		w := request(c, "1", "/api/bot/conversations?bot=gemma", "{}")
+		var d Conversation
+		if w.Code != 200 || json.Unmarshal(w.Body.Bytes(), &d) != nil || d.ID == "" {
+			t.Fatal(w.Body.String())
+		}
+		return d.ID
+	}
+	send := func(id, text string) {
+		t.Helper()
+		body, _ := json.Marshal(map[string]string{"text": text})
+		w := request(c, "1", "/api/bot/messages?bot=gemma&conversation="+id, string(body))
+		if w.Code != 200 {
+			t.Fatal(w.Body.String())
+		}
+	}
+	first, second := create(), create()
+	c.bots["gemma"].provider = fakeProvider(func(_ context.Context, ms []Message) (string, error) {
+		return "Noted", nil
+	})
+	send(first, "My cat is Barsik")
+	for i := 0; i < 12; i++ {
+		send(first, "Another turn")
+	}
+	send(second, "My cat is Felix")
+
+	r := httptest.NewRequest(http.MethodPatch, "/api/bot/conversations?bot=gemma",
+		strings.NewReader(`{"id":"`+first+`","title":"Cats"}`))
+	r.Header.Set("X-User-Id", "1")
+	r.Header.Set("Content-Type", "application/json")
+	w := httptest.NewRecorder()
+	c.ServeHTTP(w, r)
+	if w.Code != 200 {
+		t.Fatal(w.Body.String())
+	}
+
+	c = testCatalog(t, dir, config)
+	for _, tc := range []struct {
+		id, original string
+		length       int
+	}{{first, "My cat is Barsik", 27}, {second, "My cat is Felix", 3}} {
+		c.bots["gemma"].provider = fakeProvider(func(_ context.Context, ms []Message) (string, error) {
+			if len(ms) != tc.length || ms[0].Text != tc.original || ms[1].Text != "Noted" || ms[len(ms)-1].Text != "Which cat?" {
+				t.Fatalf("wrong context for %s: %v", tc.id, ms)
+			}
+			return "OK", nil
+		})
+		send(tc.id, "Which cat?")
+	}
+}

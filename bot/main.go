@@ -16,6 +16,8 @@ import (
 	"unicode/utf8"
 )
 
+const historyPairs = 50
+
 type Message struct {
 	Role      string    `json:"role"`
 	Text      string    `json:"text"`
@@ -118,7 +120,9 @@ func (b *Bot) conversation(w http.ResponseWriter, r *http.Request, id uint64) {
 		messages = append(messages, Message{"user", text, time.Now().UTC()})
 		ctx, cancel := context.WithTimeout(r.Context(), 60*time.Second)
 		defer cancel()
-		reply, err := b.provider.Reply(ctx, messages[max(0, len(messages)-21):])
+		// The stored history is already bounded. Include every retained turn
+		// of this dialog, followed by the user's current message.
+		reply, err := b.provider.Reply(ctx, messages)
 		if errors.Is(err, errModelMissing) {
 			fail(w, 422, "This model is not installed in Ollama. Ask the administrator to download it.")
 			return
@@ -133,7 +137,7 @@ func (b *Bot) conversation(w http.ResponseWriter, r *http.Request, id uint64) {
 			return
 		}
 		messages = append(messages, Message{"assistant", reply, time.Now().UTC()})
-		messages = messages[max(0, len(messages)-100):]
+		messages = messages[max(0, len(messages)-2*historyPairs):]
 		dialog.Messages = messages
 		dialog.UpdatedAt = time.Now().UTC()
 		err = save(b.conversationPath(id, key), dialog)

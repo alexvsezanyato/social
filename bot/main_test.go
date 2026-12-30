@@ -86,10 +86,12 @@ func TestRejectedRequests(t *testing.T) {
 
 func TestBoundedHistoryAndBusyUser(t *testing.T) {
 	b := &Bot{dir: t.TempDir(), slots: make(chan struct{}, 1)}
+	sent := 0
 	b.provider = fakeProvider(func(_ context.Context, ms []Message) (string, error) {
-		if len(ms) > 21 || ms[0].Role != "user" {
-			t.Fatal("bad context window")
+		if want := 2*min(sent, historyPairs) + 1; len(ms) != want || ms[0].Role != "user" {
+			t.Fatalf("after %d replies got %d context messages, want %d", sent, len(ms), want)
 		}
+		sent++
 		if call(b, "1", `{"text":"parallel"}`).Code != 409 {
 			t.Fatal("concurrent send allowed")
 		}
