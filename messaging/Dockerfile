@@ -3,6 +3,7 @@ WORKDIR /src
 COPY go.mod go.sum ./
 RUN go mod download
 COPY *.go schema.sql ./
+ARG GOMAXPROCS
 RUN CGO_ENABLED=0 go build -trimpath -o /messaging .
 
 FROM alpine:3.23

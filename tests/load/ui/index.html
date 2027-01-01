@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Нагрузочные тесты · Social</title>
+  <link rel="stylesheet" href="/css/theme.css">
+  <link rel="stylesheet" href="/style.css">
+  <script defer src="/app.js"></script>
+</head>
+<body>
+  <header>
+    <div class="wrap toolbar">
+      <div class="brand">
+        <svg width="30" height="30" viewBox="0 0 32 32" aria-hidden="true">
+          <rect width="32" height="32" rx="9" fill="var(--primary)"/>
+          <path d="M5 17h6l3-9 5 16 3-7h5" fill="none" stroke="white" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+        <b>Social</b><span>Нагрузочные тесты</span>
+      </div>
+      <select id="reports" aria-label="Сохранённые отчёты"><option>Отчёты</option></select>
+      <input id="upload" type="file" accept=".jsonl,.ndjson,.json" hidden>
+      <button id="open"><svg viewBox="0 0 20 20" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M3 13v4h14v-4M10 13V3m-5 5 5-5 5 5"/></svg>Открыть JSONL</button>
+      <button id="theme" class="theme-toggle" aria-label="Сменить тему" title="Сменить тему">◐</button>
+    </div>
+  </header>
+  <div class="wrap">
+    <p id="error" role="alert" hidden></p>
+    <main id="report" aria-label="Отчёт">Загрузка отчётов…</main>
+    <footer>Локальные отчёты · storage/load-tests <span id="sync"></span></footer>
+  </div>
+</body>
+</html>
